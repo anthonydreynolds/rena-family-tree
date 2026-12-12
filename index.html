@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rena's family tree: Reynolds, Walton and Sager</title>
+<meta name="claude:search" content="An interactive vertical family tree for Anthony Reynolds, starting with him at the bottom and branching up through the Reynolds, Cunningham, Clady, Walton, McMillan, Blount and Blanksvard lines back to colonial New England. Tap anyone to open a window with their dates, places and sources, each fact marked confirmed, probable, uncertain or family memory. Pedigree chart and genealogy tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1e7,#0f1a1f);--bg2:light-dark(#ece4d3,#0a1317);
+--ink:light-dark(#1d2a30,#e9eef0);--mute:light-dark(#5d6a70,#9aaab1);
+--card:light-dark(#fffdf8,#18262d);--line:light-dark(#b8ab92,#3f525a);
+--dad:light-dark(#2f5d7c,#6fa6cc);--mom:light-dark(#4d7a46,#8cc283);--me:light-dark(#9a6b1f,#e0b45e);--sag:light-dark(#8a3f6b,#d892bd);
+--ok:light-dark(#2f7d4a,#6fd29a);--fam:light-dark(#b07a12,#e8b54a);--shadow:light-dark(rgba(60,45,20,.12),rgba(0,0,0,.4))}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 700px at 50% 110%,var(--bg2),var(--bg));color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,.nm{font-family:Literata,Georgia,serif}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* top bar */
+.bar{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in oklab,var(--bg) 82%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid color-mix(in oklab,var(--line) 50%,transparent)}
+.bar h1{font-size:17px;margin:0;flex:1;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;font-size:18px;line-height:1;box-shadow:0 1px 2px var(--shadow)}
+.ib:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+
+/* tree */
+#view{position:fixed;inset:0;overflow:auto;padding-top:64px;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+#sizer{position:relative;margin:0 auto;flex:none}
+.hint{margin:auto auto 0;padding:0 24px;text-align:center;color:var(--mute);font-size:14px;max-width:34ch}
+.hint svg{width:12px;height:12px;vertical-align:-1px}.hint{text-align:left;max-width:42ch;background:var(--card);border:1px solid color-mix(in oklab,var(--line) 70%,transparent);border-radius:14px;padding:10px 14px;font-size:13.5px}.hint b{color:var(--ink)}.hint ul{margin:4px 0 0;padding-left:18px}.hint li{margin:3px 0}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#lines path{fill:none;stroke:var(--line);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#tree{position:relative}
+.unit{position:absolute;width:284px;height:104px;display:flex;background:var(--card);border:1px solid color-mix(in oklab,var(--line) 70%,transparent);border-radius:14px;box-shadow:0 2px 8px var(--shadow)}
+.unit.solo{width:142px}
+.per{position:relative;flex:1;border:0;background:none;padding:24px 8px 8px;cursor:pointer;text-align:center;display:flex;flex-direction:column;justify-content:center;border-radius:14px}
+.per+.per{border-left:1px solid color-mix(in oklab,var(--line) 50%,transparent);border-radius:0 14px 14px 0}
+.per:first-child:not(:last-child){border-radius:14px 0 0 14px}
+.per:hover{background:color-mix(in oklab,var(--c) 7%,transparent)}
+.per::before{content:"";position:absolute;left:14px;right:14px;top:0;height:4px;border-radius:0 0 4px 4px;background:var(--c)}
+.sag{--c:var(--sag)}.dad{--c:var(--dad)}.mom{--c:var(--mom)}.me{--c:var(--me)}
+.unit.me{width:190px;border:2px solid var(--me)}
+.nm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-weight:700;font-size:13.5px;line-height:1.18}
+.unit.me .nm{font-size:18px}
+.dt{display:block;font-size:12px;margin-top:3px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dot{position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%}
+.dot.confirmed{background:var(--ok)}.dot.probable{border:2px solid var(--ok)}.dot.uncertain{border:2px dashed var(--mute)}.dot.family{background:var(--fam)}
+.arr{position:absolute;top:-24px;width:44px;height:44px;margin-left:-22px;border-radius:50%;border:2.5px solid var(--c);background:var(--card);color:var(--c);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 1px 3px var(--shadow);z-index:2}
+.arr svg{width:22px;height:22px}.arr:hover{transform:scale(1.08)}
+.arr.open{background:var(--c);color:var(--card)}
+.arr:focus-visible,.per:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+
+/* dialogs */
+dialog{border:none;padding:0;background:var(--card);color:var(--ink);border-radius:16px;width:min(560px,94vw);max-height:84dvh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,18,.5);backdrop-filter:blur(2px)}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:18px 18px 0 0;max-height:82dvh}}
+.dh{position:sticky;top:0;background:var(--card);padding:18px 18px 12px;border-bottom:1px solid color-mix(in oklab,var(--line) 50%,transparent);display:flex;gap:12px;align-items:flex-start;z-index:1}
+.dh h2{margin:0;font-size:24px;line-height:1.15}
+.dh .rl{font-size:14px}
+.dh .x{margin-left:auto;flex:none}
+.db{padding:6px 18px 22px;overflow:auto}
+.facts{list-style:none;padding:0;margin:0}
+.facts li{padding:12px 0;border-bottom:1px solid color-mix(in oklab,var(--line) 40%,transparent)}
+.facts .ty{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.facts .nt{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.facts .src{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:5px}
+.facts a{color:var(--dad)}
+.chip{display:inline-block;vertical-align:1px;margin-left:6px;font-size:11px;line-height:1;padding:4px 7px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.c-confirmed{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.c-legend{color:var(--fam);border-style:dashed}.c-probable{color:var(--ok)}.c-uncertain{color:var(--mute);border-style:dashed}.c-family{color:var(--fam)}
+.db h3{font-family:Literata,Georgia,serif;font-size:18px;margin:18px 0 8px}
+.key{display:grid;gap:8px;margin:6px 0 0;padding:0;list-style:none}
+.key li{display:flex;gap:10px;align-items:center}
+.key .dot{position:static;flex:none}
+.diff{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.diff li{background:color-mix(in oklab,var(--fam) 10%,var(--card));border-left:4px solid var(--fam);padding:8px 10px;border-radius:6px}
+ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+
+.per.lg{outline:2px dashed var(--fam);outline-offset:-6px}
+#far{margin:10px auto 6px;max-width:440px;background:var(--card);border:1px solid color-mix(in oklab,var(--line) 70%,transparent);border-radius:14px;padding:10px 14px;box-shadow:0 2px 8px var(--shadow);font-size:14px;text-align:left}
+#far h3{margin:0 0 4px;font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#far .nm{font-family:Literata,Georgia,serif;font-size:18px;font-weight:700}
+#far .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}
+#far button,.vbtn{font:500 13px/1 Inter,system-ui,sans-serif;padding:8px 12px;min-height:36px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#far h3{display:flex;align-items:center;justify-content:space-between;gap:8px}#far .fx{min-height:32px;width:32px;padding:0;border-radius:50%;font-size:18px;line-height:1}#far.min .fb{display:none}#far.min h3{margin:0}
+#far .sub{color:var(--mute);font-size:13px;margin-top:6px}
+.gal{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px}
+.gal button{flex:none;border:1px solid var(--line);border-radius:10px;padding:0;background:#fff;cursor:pointer;overflow:hidden;width:120px;text-align:left}
+.gal img{display:block;width:120px;height:90px;object-fit:cover;object-position:top}
+.gal span{display:block;font-size:11px;line-height:1.25;padding:5px 6px;color:#333}
+.facts .src .vbtn{padding:4px 10px;min-height:28px;font-size:12px}
+.lock{font-size:11px;color:var(--mute)}
+#lb{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#111;color:#eee}
+#lb .lbbar{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:10px;background:#111;z-index:2}
+#lb .lbbar p{margin:0 auto 0 4px;font-size:13px;line-height:1.3;flex:1;min-width:0}
+#lb .lbbar button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#222;color:#eee;font-size:20px;cursor:pointer}
+#lbv{overflow:auto;height:calc(100dvh - 64px);-webkit-overflow-scrolling:touch}
+#lbi{display:block;margin:0 auto;max-width:none}
+</style>
+</head>
+<body>
+<div class="bar">
+<h1>Rena's family tree</h1>
+<button class="ib" id="zo" aria-label="Zoom out" title="Zoom out">−</button>
+<button class="ib" id="zi" aria-label="Zoom in" title="Zoom in">+</button>
+<button class="ib" id="all" aria-label="Show every generation" title="Show every generation">⇕</button>
+<button class="ib" id="me" aria-label="Back to Rena" title="Back to Rena">⌂</button>
+<button class="ib" id="inf" aria-label="Key and notes" title="Key: colors, ratings and notes">i</button>
+</div>
+<div id="view"><div class="hint"><b>How to use this tree</b><ul><li>Tap the round <svg viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> arrow above a person to show their parents. Tap it again to hide them.</li><li>Tap a name to see dates, facts, sources and record photos.</li><li>⇕ shows every generation at once; ⌂ goes back to Rena; − and + zoom.</li><li>The dot by each name shows how sure we are. Tap i for the key.</li></ul></div><div id="far" hidden></div><div id="sizer"><div id="stage"><svg id="lines"></svg><div id="tree"></div></div></div></div>
+
+<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
+
+<dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
+<dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db">
+<h3>Colors</h3>
+<div class="legend"><span style="--c:var(--dad)">Reynolds side</span><span style="--c:var(--mom)">Walton side</span><span style="--c:var(--sag)">Sager side (Angela)</span></div>
+<h3>How sure each fact is</h3>
+<ul class="key">
+<li><span class="dot confirmed"></span>Confirmed: a record I've seen, two records that agree, Mom's research, Uncle Kevin's tree, or what you know firsthand</li>
+<li><span class="dot probable"></span>Probable: one record, or an index that matches on several details</li>
+<li><span class="dot uncertain"></span>Uncertain: an outside online tree or lead not yet checked</li>
+<li><span class="dot family"></span>Family memory</li>
+</ul>
+<h3>Corrected from family memory</h3>
+<ul class="diff">
+<li><b>James's death</b><br>27 April 2010 (remembered as about 2009)</li>
+<li><b>Charlene's death</b><br>At home in L'Anse, 18 Oct 2022 (remembered as Marquette)</li>
+<li><b>Kristin's death</b><br>19 June 2013, Lansing (remembered as 2016)</li>
+<li><b>Kristin's birth year</b><br>4 January 1966 (remembered as 1967)</li>
+<li><b>Robert's birthplace</b><br>Not Newberry; the family moved there in 1975</li>
+</ul>
+<h3>Still to find</h3>
+<ol class="next">
+<li>Arne Raisanen's parents, likely through his marriage record to Faye (late 1930s, Michigan).</li>
+<li>Clayton Cunningham's and Edith Teller's parents (1940 census, Wood County, Ohio).</li>
+<li>George W. Reynolds's Civil War regiment: his Deshler Flag obituary (Dec 1928) or his Ohio Soldiers' Home record.</li>
+<li>WWI service: Ralph Reynolds's 1918 draft card and any service record.</li>
+<li>Elizabeth McMillan's maiden name (Hugh's wife).</li>
+<li>Jonathan Walton's parents and whether he really died in 1802 (Tolland and Willington town records on FamilySearch).</li>
+<li>Proof that William Blount of Andover was Francis Blount's son.</li>
+<li>Maxine's death year: the index says 2011, family memory says about 2015.</li>
+</ol>
+<p class="rl" style="margin-top:18px">Built from Mom's MyHeritage research, Uncle Kevin's MyHeritage tree, census and death records (free through the Michigan eLibrary), obituaries and what you've told me.</p>
+</div></dialog>
+
+<script>
+{
+const R={confirmed:"Confirmed",probable:"Probable",uncertain:"Uncertain",family:"Family memory",legend:"Family legend"};
+const S={
+D1:["James R. Reynolds obituary","https://www.beaulieufuneralhome.com/obituary/589740"],
+D2:["Charlene M. Reynolds obituary","https://www.reidfuneralservicechapel.com/obituaries/Charlene-Reynolds-3/"],
+D3:["Kristin Faye Walton obituary","https://www.miningjournal.net/obituaries/2013/06/kristin-faye-walton/"],
+D4:["Public Ancestry tree (lead only)",""],
+D5:["1950 census search, Ontonagon Co.","https://1950census.archives.gov/search/?county=Ontonagon&name=Raisanen&page=1&state=MI"],
+D6:["1950 census, David F. Walton household (MyHeritage, library login)","https://records.myheritagelibraryedition.com/research/record-11006-163611167/david-f-walton-in-1950-united-states-federal-census"],
+D16:["MyHeritage census summary for a Joseph Leo Walton in Isabella County, 1910 and 1920 (library login)","https://records.myheritagelibraryedition.com/research/record-24001-111815037/joseph-leo-walton-in-united-states-consolidated-federal-censuses"],
+D17:["Mom's (Kristin Walton's) MyHeritage tree, Walton Web Site, 201 people, last updated 2009 (library login)","https://records.myheritagelibraryedition.com/research/record-1-OYYV6GWU25NF3PJ3O6HBFOKBZXOBXTI-1-121/myheritage-family-trees"],
+D18:["Michigan death record for Charles J. Walton, 1945, with image (library login)","https://records.myheritagelibraryedition.com/research/record-20538-873794-F/billings-walton-in-michigan-deaths"],
+D19:["Social Security Death Index: Marjorie W. Lee (library login)","https://records.myheritagelibraryedition.com/research/record-10002-50417294/marjorie-w-lee-in-us-social-security-death-index-ssdi"],
+D7:["MyHeritage census summary for Julia Walton (library login)","https://records.myheritagelibraryedition.com/research/record-24001-233878325/julia-walton-born-mcmillian-in-united-states-consolidated-federal-censuses"],
+D8:["1950 census, Maxine Raisamen, Detroit (library login)","https://records.myheritagelibraryedition.com/research/record-11006-166044896/maxine-raisamen-in-1950-united-states-federal-census"],
+D9:["Obituary index, Maxine Walton 1940-2011 (library login)","https://records.myheritagelibraryedition.com/research/record-10146-3542848/maxine-walton-in-newspaper-funeral-home-obituaries"],
+D11:["Online trees for James R. Reynolds (library login)","https://records.myheritagelibraryedition.com/research?formId=master&formMode=1&action=query&qname=Name+fn.James+ln.Reynolds&qevents-event1=Event+et.birth+ey.1936+ep.Ohio"],
+D12:["Census records for Sevilla Reynolds, 1910-1950 (library login)","https://records.myheritagelibraryedition.com/research/record-24001-205797063/sevilla-reynolds-born-clady-in-united-states-consolidated-federal-censuses"],
+D13:["Ohio obituary index, Sevilla L. Reynolds, Defiance Crescent News 2000 (library login)","https://records.myheritagelibraryedition.com/research/record-20485-2768350/sevilla-l-reynolds-clady-in-ohio-obituaries"],
+D14:["Blanksvard family: census summary and online trees (library login)","https://records.myheritagelibraryedition.com/research/record-24001-107249034/victor-blanksvard-in-united-states-consolidated-federal-censuses"],
+D15:["Uncle Kevin's family tree on MyHeritage (Reynolds Web Site; library login)","https://records.myheritagelibraryedition.com/research/record-1-OYYV67TKYPD2CHIUOWQHO6TXN2KQZTI-1-500007/myheritage-family-trees"],
+D10:["Family trees for Weikko Raisanen (library login)","https://records.myheritagelibraryedition.com/research?formId=master&formMode=1&action=query&qname=Name+fn.Victor+ln.Raisanen"],
+D67:["Enfield death register 1870: Lusina F. Walton, aged 70y 11m 22d, born Tolland, parents Jonathan and Chloe (FamilySearch, free login)","https://www.familysearch.org/ark:/61903/1:1:QLMW-PFH7"],
+D65:["1810 census, Enfield CT, page 510: Jonathan Walton (written Jona) among the Shaker households (FamilySearch, free login)","https://www.familysearch.org/ark:/61903/1:1:XH2H-8YD"],
+D66:["FamilySearch record search: Jonathan Walton, born Connecticut 1765 to 1782 (free login)","https://www.familysearch.org/en/search/record/results?q.givenName=Jonathan&q.surname=Walton&q.birthLikePlace=Connecticut&q.birthLikeDate.from=1765&q.birthLikeDate.to=1782"],
+D61:["Henrietta Walton, died 11 Aug 1821 aged 25, Shaker Cemetery, Enfield CT, Find a Grave","https://www.findagrave.com/memorial/11153178/henrietta-walton"],
+D62:["Rosina Walton, died 15 Oct 1822 aged 19, Shaker Cemetery, Enfield CT, Find a Grave","https://www.findagrave.com/memorial/11153182/rosina-walton"],
+D63:["Lucy Walton, died 4 Apr 1870 aged 71, Shaker Cemetery, Enfield CT, Find a Grave","https://www.findagrave.com/memorial/11153181/lucy-walton"],
+D64:["Walton households in the 1810 census, list posted on Genealogy.com (Jonathan Walton, Enfield)","https://www.genealogy.com/forum/surnames/topics/walton/3617/"],
+D60:["FamilySearch shared tree: Andrew Walton (1733 to 1813) and Mary Bachelor, with son Andrew born about 1769 in Union, Tolland County (free login)","https://www.familysearch.org/en/tree/person/details/LCXC-R1Y"],
+D59:["Tolland record: Jonathan Trumbell Walton born 26 March 1802, son of Jonathan and Chloe (FamilySearch, free login)","https://www.familysearch.org/ark:/61903/1:1:F73V-6RF"],
+D56:["Ashford town records (Barbour Collection), Smith entries: births of Chloe, Ebenezer and siblings","http://www.ctgenweb.org/county/cowindham/records/barbour/barbourashfords.htm"],
+D57:["Lawrence Walton of Preston and his son Thomas Walton of Willington (died 1778), with will","https://genealogy.sallyrussellcox.com/lawrencewalton.html"],
+D58:["Walton households in the 1800 census, list posted on Genealogy.com","https://www.genealogy.com/forum/surnames/topics/walton/3616/"],
+D53:["Tolland vital records card: Chloe Smith of Ashford married Jonathan Walton of Tolland, 22 Feb 1796 (FamilySearch, free login)","https://www.familysearch.org/ark:/61903/1:1:QP34-VMQP"],
+D54:["Connecticut birth record: Jarvis Walton, son of Jonathan and Chloe, Tolland, 7 Oct 1797 (FamilySearch, free login)","https://www.familysearch.org/ark:/61903/1:1:F74Z-XY9"],
+D55:["FamilySearch shared tree: Jonathan Walton, with 24 attached records (free login)","https://www.familysearch.org/en/tree/person/sources/LV3W-9B8"],
+D34:["Ebenezer Smith of Ashford, with citations to the Connecticut Nutmegger articles (1990, 2004)","https://jrm.phys.ksu.edu/genealogy/needham/d0003/I1267.html"],
+D35:["Ebenezer Smith, Revolutionary War soldier (family history blog)","https://kessgen.wordpress.com/2014/03/28/52-ancestors-13-ebenezer-smith-revolutionary-war-soldier/"],
+D36:["Samuel Smith and Zipporah Morse, Needham and Ashford","https://jrm.phys.ksu.edu/genealogy/needham/d0003/I1252.html"],
+D37:["Abigail (Eldredge) Thompson, with parents Jesse Eldredge and Abigail Smith, Find a Grave","https://www.findagrave.com/memorial/11595075/abigail-thompson"],
+D38:["Abigail Freeman and Capt. Samuel Smith of Eastham, Find a Grave","https://www.findagrave.com/memorial/21383229/abigail-smith"],
+D39:["Samuel Smith and Mary Hopkins of Eastham, with estate records","https://sibertancestry.org/Alphabet/Cummings/Individuals/S/Smith/SamuelSmith.html"],
+D40:["Giles Hopkins, Pilgrim Hall Museum","https://www.pilgrimhall.org/giles-hopkins/"],
+D41:["Nathaniel Freeman, Eastham birth record, WeRelate","https://www.werelate.org/wiki/Person:Nathaniel_Freeman_(1)"],
+D42:["Edmund Freeman and son John Freeman, Wikipedia","https://en.wikipedia.org/wiki/Edmund_Freeman"],
+D43:["Mary (Howland) Freeman: the case for her maiden name","https://www.chrisman.org/people/18235.html"],
+D44:["Other family trees for Chloe (Smith) Walton (library login)","https://records.myheritagelibraryedition.com/research/record-1-OYYV7YMXSO4KRA7GD5VLWWQNVH3VAXA-1-163471/chloe-walton-born-smith--in-myheritage-family-trees"],
+D45:["Another Walton family tree for Jonathan Walton (library login)","https://records.myheritagelibraryedition.com/research/record-1-OYYV62NOKJ74SBHRETUGLGEFJ3YXS6Q-1-500031/jonathan-walton-in-myheritage-family-trees"],
+D46:["Eldredge descendants list naming Chloe (Smith) Walton and Jonathon Walton (abt 1775 to after 1830), WikiTree","https://www.wikitree.com/genealogy/Eldredge-Descendants-86"],
+D47:["Smith family history: John Smith of Needham and Christopher Smith of Dedham","https://whatreallyhappened.com/WRHARTICLES/pearl/www.geocities.com/Pentagon/6315/family/smith.html"],
+D48:["Eldred family lineage (reunion site)","https://eldredfamilyreunion.weebly.com/lineage.html"],
+D49:["Stephen Hopkins (Mayflower), Wikipedia","https://en.wikipedia.org/wiki/Stephen_Hopkins_(Mayflower_passenger)"],
+D50:["William Brewster (Mayflower passenger), Wikipedia","https://en.wikipedia.org/wiki/William_Brewster_(Mayflower_passenger)"],
+D51:["Early Records of the Blunt Family of Andover (legend pages)","https://mhl.org/sites/default/files/files/Abbott/Blunt%20Family.pdf"],
+D52:["Sir Walter Blount (died 1403), Wikipedia","https://en.wikipedia.org/wiki/Walter_Blount_(soldier)"],
+D25:["Vital Records of Andover, Massachusetts (1912): Hanburrough Blunt birth, via WeRelate","https://www.werelate.org/wiki/Person:Hanburrough_Blunt_%281%29"],
+D26:["Early Records of the Blunt Family of Andover (Memorial Hall Library, Andover)","https://mhl.org/sites/default/files/files/Abbott/Blunt%20Family.pdf"],
+D27:["Ballard family of Andover, with town records","https://sibertancestry.org/Alphabet/Johnson/B/Ballard/WilliamBallard.html"],
+D28:["William Ballard of Andover estate settlement (Colonial Genealogy)","https://sites.rootsmagic.com/colonialgenealogy/individual.php?p=1489"],
+D29:["Sgt. William Johnson and Sarah Lovejoy family","https://sites.rootsweb.com/~dantrogers/pafc4325.htm"],
+D30:["Blount line: William Blount (1642 to 1709) and parents, Geneanet tree","https://gw.geneanet.org/tdowling?lang=en&n=blount&oc=1&p=william"],
+D31:["Blunt family history discussion, Genealogy.com forum","https://www.genealogy.com/forum/surnames/topics/blunt/199/"],
+D32:["John Lovejoy, immigrant, Find a Grave","https://www.findagrave.com/memorial/135178403/john-lovejoy"],
+D33:["John Johnson of Ipswich and Andover, WikiTree","https://wikitree.com/wiki/Johnson-4388"],
+D21:["Ohio obituary index: George W. Reynolds, Deshler Flag, Dec 1928 (library login)","https://records.myheritagelibraryedition.com/research/record-20485-537717/george-w-reynolds-in-ohio-obituaries"],
+D22:["1880 census, George and Lenora Reynolds, Bartlow Township, Henry County (library login)","https://records.myheritagelibraryedition.com/research/record-10129-75868869/george-reynolds-in-1880-united-states-federal-census"],
+D23:["Other family trees for George W. Reynolds, 1845 to 1928 (library login)","https://records.myheritagelibraryedition.com/research/record-1-OYYV6YPP7MDUUCLXHEGFIBIW7ISTT7Q-1-509205/george-washington-reynolds-in-myheritage-family-trees"],
+D24:["FamilySearch tree for Ralph Dewey Reynolds (library login)","https://records.myheritagelibraryedition.com/research/record-40001-788552898/ralph-dewey-reynolds-in-familysearch-family-tree"],
+D20:["Billings Walton: 1850 census, Civil War soldier and pension indexes (library login)","https://records.myheritagelibraryedition.com/research/record-10331-2540458/billings-walton-in-us-civil-war-soldiers"],
+DS1:["Byron Muljo obituary, 2011 (Erickson-Crowley-Peterson)","https://ericksoncrowleypeterson.com/book-of-memories/1923097/muljo-byron/view-condolences.php"],
+DS2:["Jean 'Pat' Sager obituary, 2010 (Erickson-Crowley-Peterson)","https://ericksoncrowleypeterson.com/book-of-memories/1922311/sager-jean/service-details.php"],
+DS3:["Michael J. Sager obituary, 2011 (Fassbender Hansen funeral home)","https://www.fassbenderswansonhansen.com/obituaries/Michael-J-Sager?obId=331651"],
+DS4:["Benedict 'Benny' Sager obituary, 2019 (Mining Gazette)","https://www.mininggazette.com/obituaries/2019/05/benedict-benny-sager/"],
+DS5:["Judith Hatala obituary (Ryan funeral home, Calumet)","https://www.ryanfhcalumet.com/obituary/Judith-Hatala"],
+DS6:["John Eckloff obituary, 1994 (Tribute Archive)","https://www.tributearchive.com/obituaries/12092011/John-Eckloff"],
+DS7:["Jean Sager obituary (Tribute Archive)","https://www.tributearchive.com/obituaries/3711276/Jean-Sager/"],
+DS8:["Joseph Sager public tree listings, MyHeritage","https://www.myheritage.com/names/joseph_sager"],
+DS9:["Zagar family, WikiTree","https://www.wikitree.com/genealogy/ZAGAR"],
+DS10:["Barbara Sager, Ancestry public record index","https://www.ancestry.com/genealogy/records/results?firstName=barbara&lastName=sager"],
+DS11:["Mary Lou Mattila obituary, Keweenaw Report","http://www.keweenawreport.com/obits/obituary-mary-lou-mattila/"],
+DS12:["William Eckloff obituary, Legacy.com","https://www.legacy.com/us/obituaries/name/william-eckloff-obituary?id=62381775"],
+DS13:["WikiTree profile suggestions list","https://plus.wikitree.com/Profiles/Suggestions/AUT/646_1800-1899_0.htm"],
+DS14:["Frank Zagar, Ancestry public record index","https://www.ancestry.com/genealogy/records/results?firstName=frank&lastName=zagar"],
+DS15:["Barbara Grahek, Find a Grave","https://www.findagrave.com/memorial/192384917/barbara-grahek"],
+DS16:["Eklöf family record transcriptions, Malax genealogy forum","http://www.malax.org/westside/forum/index.php?topic=1930.0;wap2"],
+DS17:["Eklöf thread, Finlander genealogy forum","http://finlander.genealogia.fi/archive/index.php/t-9713.html?s=50508d47a3f9022828cea851b80bee7c"],
+DS18:["Oscar Frank Eckloff, Ancestry public record page","https://www.ancestry.com/genealogy/records/oscar-frank-eckloff-24-dqwmc"],
+intake:["What you told me",""]};
+const P={
+P0:{n:"Anthony Reynolds",r:"You",role:"Rena's father (you)",d:"",rt:"confirmed",f:[["Father","Robert James Reynolds","confirmed",["intake"]],["Mother","Kristin Faye Walton. Her 2013 obituary names you as her son.","confirmed",["D3","intake"]]]},
+P1:{n:"Robert James Reynolds",r:"Father",d:"b. 1964",rt:"confirmed",f:[["Son","Anthony","confirmed",["intake"]],["Parents","James R. Reynolds and Charlene Cunningham, both of whose obituaries name him","confirmed",["intake","D1","D2"]],["Born","March 1964, probably Ohio","family",["intake","D1"],"The family moved to Newberry in 1975, so he was not born there. Ohio is a guess from where his parents lived."],["Lived","Newberry, then Cadillac, Kinross, L'Anse and Baraga","family",["intake"]],["Brother","Kevin (living). You remember him as a half brother.","family",["intake","D1"]]]},
+P2:{n:"Kristin Faye Walton",r:"Mother",d:"1966 – 2013",rt:"probable",f:[
+["Born","4 January 1966","probable",["intake","D3"],"Your date, and it fits her age of 47 in the obituary."],
+["Birthplace","Southfield, Michigan","probable",["D3","intake"]],
+["Parents","David and Maxine Walton","probable",["D3","intake"]],
+["Sister","Nicole (living)","probable",["D3","intake"]],
+["School","Newberry High School, 1984. Northern Michigan University, 1994. Second degree 2006.","probable",["D3"]],
+["Work","Registered nurse at Marquette General","probable",["D3"]],
+["Died","19 June 2013, Sparrow Hospital, Lansing","probable",["D3"],"Family memory said 2016. Corrected."]]},
+P3:{n:"James R. Reynolds",r:"Grandfather",d:"1936 – 2010",rt:"confirmed",f:[
+["Born","17 July 1936, Deshler, Henry County, Ohio","probable",["D1"]],
+["Parents","Ralph Reynolds and Sevilla (Clady) Reynolds","probable",["D1"]],
+["Married","22 Nov 1957, Charlene Cunningham","confirmed",["D1","D2"],"Both obituaries give the same date."],
+["Where married","Angola, Indiana","probable",["D1"]],
+["Moved","To Newberry, Michigan, 1975","probable",["D1"]],
+["Work","Cloverland Electric for 22 years, retired 1997 as superintendent","probable",["D1"]],
+["Interests","Newberry and Ishpeming Model A clubs, ham radio, tinkering in the garage","probable",["D1"]],
+["Sister","Bonnie Gardner, died before him","probable",["D1","D12"]],
+["Brother","Ralph J. Reynolds","probable",["D12"]],
+["1950 census","Age 13 at home in Deshler with his parents","probable",["D12"]],
+["Earlier partner lead","Several online trees give him a partner whose maiden name was Rayle, and a son. One of those trees is run by a Kevin Reynolds.","uncertain",["D11"],"Trees, not records. If true, Kevin may be that son, which would make him Robert's half brother, as you remember. No marriage record found yet. Kevin himself is the best person to ask."],
+["Sons","Kevin and Robert, both named in his obituary","probable",["D1"]],
+["Died","27 April 2010, at home in Newberry","confirmed",["D1","D2"],"Family memory said about 2009. Corrected."]]},
+P4:{n:"Charlene M. Cunningham",r:"Grandmother",d:"1938 – 2022",rt:"probable",f:[
+["Born","17 Oct 1938, Cygnet, Wood County, Ohio","probable",["D2"]],
+["Parents","Clayton Cunningham and Edith (Teller) Cunningham","probable",["D2"]],
+["Work","Nurse's assistant in Ohio, then bookkeeper at Newberry State Bank","probable",["D2"]],
+["Known as","\"Grandma\" at the Baraga Drive In","probable",["D2"]],
+["Died","18 Oct 2022, at home in L'Anse","probable",["D2"],"Family memory said Marquette. Corrected."]]},
+P5:{n:"David Francis Walton",r:"Grandfather",d:"c.1942 – c.2013",rt:"probable",f:[
+["Name","Born Francis David Walton","family",["intake"]],
+["Born","About 1942, Michigan","probable",["D6","intake"],"Census age 8 in April 1950. You remember Southfield."],
+["1950 census","Southfield Township, Oakland County, with parents J. Leo and Julia Walton","probable",["D6"],"Matches his name, age, town and both parents' names."],
+["Brothers and sisters","John P., Charles E., Donald S., Julie A., Robert W.; a summary also lists Joe and Juliann","probable",["D6","D7"]],
+["Lived","Southfield, then Alberta (Canada), then Curtis, then Marquette","family",["intake"],"Fits Kristin graduating from Newberry High School in 1984."],
+["Died","About 2013, Gwinn","family",["intake"],"No obituary found yet."]]},
+P6:{n:"Ruth Maxine Raisanen",r:"Grandmother",d:"1940 – 2011",rt:"family",f:[
+["Went by","Maxine","family",["intake"]],
+["Surname","Family spelling Raissonnen. Records will likely say Raisanen (Finnish Räisänen).","uncertain",["intake"],"Spelling is my guess, not yet proven."],
+["Born","20 July 1940","probable",["D9","intake"],"The obituary index date matches the birthday you remember."],
+["Birthplace","Near Ontonagon","family",["intake"]],
+["Married lead","An online tree pairs Maxine \"Raisamen\" with David F. Walton, born 1942","uncertain",["D4"]],
+["1950 census","Maxine Raisamen, age 9, at 4474 Third Street, Detroit, with parents Arne W. and Faye E. and sisters Dixie and Patsy","probable",["D8","intake"],"You confirmed Arne, Patsy and her birthday, and Faye is your mom's middle name. The census spells the surname Raisamen."],
+["Died","7 December 2011; buried in Gwinn","probable",["D9"],"From an obituary index whose birth date matches hers. You remembered about 2015. Your mom's 2013 obituary doesn't call her parents late, so it's worth one more check."],
+["Uncle Victor","She talked of an Uncle Victor","probable",["intake","D14"],"Most likely Victor Blanksvard (1919 to 1988) of Greenland, Ontonagon County, her mother Faye's brother. That also fits her being from near Ontonagon."],
+["Lived","Southfield, then Alberta (Canada), then Curtis, then Marquette","family",["intake"]],
+["Sisters","Dixie (about 16 in 1950) and Patsy, who you remember as Patty","probable",["D8","intake"]]]},
+P7:{n:"Ralph D. Reynolds",r:"Great-grandfather",d:"",rt:"confirmed",f:[["Born and died","July 1899, Wood County, Ohio; died 16 December 1961","confirmed",["D15"]],
+["Parents","Charles E. Reynolds and Eliza Jane Ferguson","confirmed",["D15"]],
+["Went by","Dewey. The 1930 and 1940 censuses call him Dewey; 1950 calls him Ralph D.","probable",["D12"]],["Lived","Deshler, Henry County, Ohio, 1930 to 1950; 123 Lind Street in 1940","probable",["D12"]],["Children","Bonnie M., Ralph J. and James R.","probable",["D12","D1"]],["Child","Father of James R. Reynolds","probable",["D1"]]]},
+P8:{n:"Sevilla L. Clady",r:"Great-grandmother",d:"1905 – 2000",rt:"confirmed",f:[["You knew her","You remember her","family",["intake"]],["Born","27 October 1905, Ohio","probable",["D13","D12"]],["Middle name","Louise, in online trees","uncertain",["D11"]],["Parents","Henry Oliver Clady and Eva C. Eis. Census and obituary give Henry and Eva; Uncle Kevin's tree adds the full names.","confirmed",["D13","D12","D15"]],
+["Birthplace","Henry County, Ohio","confirmed",["D15"]],["1910","Living with her parents in Richland Township, Defiance County, Ohio","probable",["D12"]],["Lived","Deshler, Ohio from at least 1930 to 1950","probable",["D12"]],["Died","12 May 2000, Newberry, Michigan. Obituary in the Defiance Crescent News, 15 May 2000.","probable",["D13"]],["Child","Mother of James R. Reynolds","probable",["D1"]]]},
+P11:{n:"Joseph Leo Walton",r:"Great-grandfather",d:"1902 – 1993",rt:"confirmed",f:[["Name","Listed as J. Leo Walton in 1950","probable",["D6","intake"]],["Born","About 1902, Michigan. Mom's tree gives 23 June 1902, Shepherd, Isabella County","confirmed",["D6","D17"]],["Died","14 November 1993, Southfield; buried Holy Sepulchre Cemetery","confirmed",["D17"]],["Lived","Detroit in 1935; 26011 Berg, Southfield Township in 1940; Southfield Township in 1950","probable",["D7","D6"]],["Child","Father of David F. Walton","probable",["D6","intake"]],["Parents","Charles J. Walton and Teresa A. McGrath. He grew up in Coe Township, Isabella County (born about 1903 per the census), son of Charles J. Walton and Teresa A. McGrath, with siblings Mary, John B. and Marjorie. Marjorie (born about 1905) married Ralph E. Lee and lived in Detroit in 1940 and 1950, the same city Leo was in by 1935. Julia's 1910 family lived in neighboring Midland County, and Leo named sons Charles and John. Anthony remembers an elderly Aunt Marjorie in Dafter, and has heard of ancestors Charlie and Billings Walton of Shepherd, which is in Coe Township. Mom's own MyHeritage tree links this Leo to his wife Julia McMillan and to Southfield.","confirmed",["D16","D17","intake"],"Mom's research names these as his parents, and the census and family memory agree."]]},
+P12:{n:"Julia E. McMillan",r:"Great-grandmother",d:"1901 – 1976",rt:"confirmed",f:[["Born","About 1902, Michigan","probable",["D6"]],["Child","Mother of David F. Walton","probable",["D6","intake"]],["Maiden name","McMillan (McMillian). MyHeritage links her to a girl in Ingersoll, Midland County in 1910, daughter of Hugh J. and Elisabeth. Anthony says the family has McMillan cousins.","probable",["D7","intake"],"The census link was made by MyHeritage's software, and family memory backs the surname. A marriage record would confirm her parents."],["Name and dates","Julia E. Walton, born 5 Oct 1901, died Feb 1976, per Mom's tree. Mom's tree also names her parents Hugh and Elizabeth McMillan","confirmed",["D17"]],["Siblings (lead)","Same MyHeritage link lists John A., Ruth M., Stewart, Leo F., Theresa A. (Caverly), Daniel G. and Agnes C.","uncertain",["D7"]]]},
+P13:{n:"Arne W. Raisanen",r:"Great-grandfather",d:"b. c.1918",rt:"probable",f:[["Name","Recorded as A. Arne W. Raisamen in 1950","probable",["D8","intake"]],["Born","About 1918, Michigan","probable",["D8"]],["1950","4474 Third Street, Detroit","probable",["D8"]],["Child","Father of Maxine","probable",["D8","intake"]],["Parents","Not found yet. He doesn't show up in the 1930 or 1940 census under this spelling.","uncertain",[]]]},
+P14:{n:"Faye E. Blanksvard",r:"Great-grandmother",d:"b. c.1916",rt:"probable",f:[["Born","About 1916, Michigan","probable",["D8"]],["Child","Mother of Maxine","probable",["D8","intake"]],["Named after","Your mom Kristin Faye probably carries her name","family",["intake"]],["Maiden name","Blanksvard. Called Fannie as a girl. Several online trees list her as Faye (Fanny) Raisanen, born Blanksvard.","probable",["D14","intake"],"You remembered the name Blanksvard."],["Grew up","Greenland Township, Ontonagon County: there in 1930, and on Plank Road in Maple Grove in the late 1930s","probable",["D14"]],["Parents","Charles (Carl Jonsson) Blanksvard and Hilma Blanksvard, born Matsdotter (Uusimaki)","uncertain",["D14"],"From online trees, backed by a census household headed by Helma A. Blanksvard."],["Brothers and sisters","Victor (1919 to 1988, Greenland), Charles William (1911 to 1973), Viola (1912 to 1966), Walter (born 1914 in Karungi, Sweden; died 1997, Mass City), Vinna and others","uncertain",["D14"]],["Roots","Karungi, in the Torne Valley of northern Sweden, where Finnish and Swedish were both spoken","uncertain",["D14"],"Walter's birthplace in the trees. This would explain the Finnish-sounding mother's name."]]},
+P9:{n:"Clayton Cunningham",r:"Great-grandfather",d:"",rt:"probable",f:[["Child","Father of Charlene","probable",["D2"]]]},
+P10:{n:"Edith Teller",r:"Great-grandmother",d:"",rt:"probable",f:[["Child","Mother of Charlene","probable",["D2"]]]},
+CER:{n:"Charles E. Reynolds",d:"1877 – 1964",rt:"confirmed",f:[["Born","1 December 1877, Henry County, Ohio","confirmed",["D15"]],["Died","16 December 1964, Deshler, Ohio","confirmed",["D15"]],["Buried","Woodland Cemetery, Pleasant Township, Van Wert County, Ohio","confirmed",["D15"]]]},
+EJF:{n:"Eliza Jane Ferguson",d:"1879 – 1956",rt:"confirmed",f:[["Born","22 September 1879, Wood County, Ohio","confirmed",["D15"]],["Died","12 June 1956, Weston, Ohio","confirmed",["D15"]],["Buried","Woodland Cemetery, Van Wert County","confirmed",["D15"]]]},
+GWR:{n:"George Washington Reynolds",d:"1845 – 1928",rt:"confirmed",f:[["Born","August 1845 (26th or 28th), Tymochtee Township, Wyandot County, Ohio","confirmed",["D15","D23"],"Uncle Kevin's tree gives 1845; other trees give the day and place."],["1850 and 1860","Living in Tymochtee Township, Wyandot County","probable",["D23"]],["Married","Lenora Ireland, 2 October 1868, Putnam County, Ohio","probable",["D23"]],["Civil War","Union veteran. You remember reading this in his obituary, and James kept a Civil War rifle on display. He died at the Ohio Soldiers' and Sailors' Home in Sandusky, a home for veterans.","family",["intake","D23"],"The census of soldiers lists several George W. Reynoldses from Ohio (71st, 105th, 197th and 198th Infantry), so his regiment isn't pinned down yet. His obituary or Ohio Soldiers' Home admission record would name it."],["1880","Farming in Bartlow Township, Henry County, with Lenora (26) and Cortez (10), Jennett (8), Myrtie (6, listed as step-daughter), Ada (4) and Charles E. (2), your great-great-grandfather","confirmed",["D22"]],["1900","Hoytsville, Jackson Township, Wood County","probable",["D23"]],["Died","2 December 1928, Sandusky, Ohio, age 83 (one tree says 3 December), at the Sandusky veterans home","confirmed",["D15","D21","D23"]],["Obituary","Deshler Flag, 6 and 13 December 1928","confirmed",["D21"]],["Buried","Woodland Cemetery, Van Wert County (Uncle Kevin); BillionGraves says Woodlawn Cemetery, Deshler","confirmed",["D15"]],["Parents","Jerome Reynolds and Matilda Riegle, per several family trees","uncertain",["D23"]]]},
+LEN:{n:"Lenora Ireland",d:"1854 – 1910",rt:"confirmed",f:[["Went by","Nora","probable",["D21"]],["Maiden name","Ireland. His obituary index names his wife as Nora Ireland, and several trees agree.","probable",["D21","D23"]],["Born","4 June 1854","confirmed",["D15"]],["Died","22 March 1910, Deshler, Ohio","confirmed",["D15"]]]},
+SMF:{n:"Samuel Moorhead Ferguson",d:"1846 – 1923",rt:"confirmed",f:[["Born","5 February 1846, Tuscarawas County, Ohio","confirmed",["D15"]],["Died","20 December 1923, Hoytville, Wood County, Ohio","confirmed",["D15"]],["Buried","McComb Union Cemetery, McComb, Ohio","confirmed",["D15"]]]},
+RAM:{n:"Rachel Mitchell",d:"1848 – 1939",rt:"confirmed",f:[["Born","3 May 1848, Fairfield County, Ohio","confirmed",["D15"]],["Died","4 August 1939, Hoytville, Ohio","confirmed",["D15"]],["Buried","McComb Union Cemetery","confirmed",["D15"]]]},
+HOC:{n:"Henry Oliver Clady",d:"1875 – 1938",rt:"confirmed",f:[["Born","11 August 1875, Crawford County, Ohio","confirmed",["D15"]],["Died","4 May 1938","confirmed",["D15"]],["Child","Father of Sevilla; census and her obituary name him","probable",["D12","D13"]],["Buried","Woodland Cemetery, Van Wert County","confirmed",["D15"]]]},
+ECE:{n:"Eva C. Eis",d:"1888 – 1981",rt:"confirmed",f:[["Born","19 March 1888, Henry County, Ohio","confirmed",["D15"]],["Died","6 March 1981, Ohio","confirmed",["D15"]],["Child","Mother of Sevilla; census and her obituary name her (also written Ova)","probable",["D12","D13"]]]},
+JAC:{n:"Jacob Clady",d:"1842 – 1920",rt:"confirmed",f:[["Born","11 September 1842, Tuscarawas County, Ohio","confirmed",["D15"]],["Died","30 December 1920, Henry County, Ohio","confirmed",["D15"]],["Buried","Cole Cemetery, Henry County","confirmed",["D15"]]]},
+SUZ:{n:"Susan Zoller",d:"1851 – 1924",rt:"confirmed",f:[["Born","1 December 1851","confirmed",["D15"]],["Died","1924","confirmed",["D15"]]]},
+WEI:{n:"William Eis",d:"1851 – 1927",rt:"confirmed",f:[["Born","15 December 1851, Germany","confirmed",["D15"]],["Died","29 June 1927, Henry County, Ohio","confirmed",["D15"]],["Buried","Brinkman Cemetery, Florida, Henry County","confirmed",["D15"]]]},
+ELR:{n:"Elizabeth Rausch",d:"1853 – 1928",rt:"confirmed",f:[["Born","27 September 1853","confirmed",["D15"]],["Died","6 November 1928, Henry County, Ohio","confirmed",["D15"]],["Buried","Brinkman Cemetery","confirmed",["D15"]]]},
+CJB:{n:"Carl Jonsson Blanksvard",d:"",rt:"uncertain",f:[["Also called","Charles","uncertain",["D14"]],["Roots","Karungi, Torne Valley, northern Sweden; settled in Greenland Township, Ontonagon County","uncertain",["D14"]],["Child","Father of Faye and of Uncle Victor","uncertain",["D14"]]]},
+HIL:{n:"Hilma Matsdotter",d:"",rt:"uncertain",f:[["Also recorded","Hilma (Helma A.) Blanksvard; family name Uusimaki","uncertain",["D14"]],["Lived","Greenland Township, Ontonagon County","probable",["D14"]],["Child","Mother of Faye and of Uncle Victor","uncertain",["D14"]]]},
+CJW:{n:"Charles J. \"Charlie\" Walton",d:"1868 – 1945",rt:"confirmed",f:[["Born","15 November 1868 (Mom's tree: 15 December), on the family farm near Shepherd, Coe Township, Isabella County","confirmed",["D18","D17"]],["Parents","Billings Walton and Artemesia Blount","confirmed",["D18","D17"],"Named on his death certificate."],["Married","Theresa (Therese) McGrath, 29 April 1901","confirmed",["D18","D17"]],["Children","Joseph Leo, J. B., Marjorie (Lee) and others","confirmed",["D17"]],["Died","22 February 1945, at the same farm home near Shepherd, age 76","confirmed",["D18","D17"]],["Buried","St. Vincent's cemetery, Shepherd, 24 February 1945. His son J. B. Walton of Shepherd gave the details for the certificate.","confirmed",["D18"]],["Family memory","\"Charlie Walton of Shepherd\"","family",["intake"]]]},
+THM:{n:"Theresa McGrath",d:"",rt:"confirmed",f:[["Born","Canada","confirmed",["D17"]],["Father","John McGrath","confirmed",["D17"]],["Married","Charles J. Walton, 29 April 1901","confirmed",["D18","D17"]]]},
+JMG:{n:"John McGrath",d:"",rt:"confirmed",f:[["Child","Father of Theresa","confirmed",["D17"]]]},
+JBW:{n:"John Billings Walton",d:"1833 – 1879",rt:"confirmed",f:[["Went by","Billings","confirmed",["D17","intake"]],["Born","30 November 1833, Sterling Township, Macomb County, Michigan","confirmed",["D17"]],["1850","Living in Sterling, Macomb County","confirmed",["D20"]],["Married","Artemesia Blount, 10 January 1858, Oakland County","confirmed",["D17"]],["Civil War","Private, Company C, 8th Michigan Infantry, Union. Enlisted 17 Feb 1864. Wounded at Petersburg, Virginia, 17 June 1864, losing a finger. Pension filed 1870.","confirmed",["D17","D20"]],["Died","June 1879, Shepherd, Isabella County","confirmed",["D17","D20"]],["Buried","Salt River Cemetery, Shepherd","confirmed",["D17"]],["Children","Mina, Frederick, Perry, Charles J., Frank, Willard","confirmed",["D17"]]]},
+ART:{n:"Artemesia Blount",d:"1834 – 1931",rt:"confirmed",f:[["Born","31 January 1834, Oakland County, Michigan","confirmed",["D17"]],["Work","Schoolteacher, Burr School, Sterling Township, 1846","confirmed",["D17"]],["Married","Billings Walton, 10 January 1858","confirmed",["D17"]],["Died","1931; buried 1 December 1931, Salt River Cemetery, Shepherd","confirmed",["D17"]],["Siblings","George Whitfield Blount (1837 to 1891), Charles Blount (1839 to 1908)","confirmed",["D17"]]]},
+JAR:{n:"Jarvis Walton",d:"1797 – 1855",rt:"confirmed",f:[["Born","7 October 1797, Tolland, Connecticut, son of Jonathan and Chloe (mom's tree said Massachusetts)","confirmed",["D54","D17"]],["Married","Sally Tillotson; later Electa Ann Bradshaw, 3 Dec 1842, Oakland County","confirmed",["D17"],"Mom's tree dates the first marriage 22 Feb 1796, before his birth, so that date is a slip."],["Died","24 November 1855, Macomb County, Michigan","confirmed",["D17"]],["Children","John Billings, Willard, Almeron, Adelia and others","confirmed",["D17"]]]},
+SAL:{n:"Sally Tillotson",d:"c.1800 – c.1841",rt:"confirmed",f:[["Born","About 1800, New York","confirmed",["D17"]],["Died","About 1841, Michigan","confirmed",["D17"]]]},
+JTW:{n:"Jonathan Walton",d:"c.1775 – after 1830",rt:"confirmed",f:[["Land","Bought a 38-acre farm in Tolland, Connecticut, 21 Jan 1799, for $550; sold for $500 in 1802","confirmed",["D17"]],["Mom's tree","Gives 20 February 1802 as his death","confirmed",["D17"],"The town records below show him still having children with Chloe in 1803 and 1806, so this date likely marks something else, such as selling the farm."],["Children","Jarvis, Henrietta, Sidney, Fastina, Sophronia","confirmed",["D17"]],["Married","Chloe Smith of Ashford, 22 February 1796, recorded in Tolland's town records (vol. 3, p. 12). He is called of Tolland.","confirmed",["D53","D17"],"Mom's tree had this date as Chloe's death; the town record shows it was the wedding."],["Children on record","Connecticut birth records name Jonathan as father of Henrietta (2 Aug 1796), Jarvis (7 Oct 1797), Fastina (13 Apr 1799), Sidney (15 Feb 1801), Jonathan Trumbull (26 Mar 1802 or 1803; the index gives both), and Sophronia (30 May 1806, Willington)","confirmed",["D55","D54","D59"]],["Son born 1802","Jonathan Trumbell Walton, born 26 March 1802 in Tolland, son of Jonathan and Chloe, Tolland records vol. 3 p. 12. FamilySearch files it under deaths by mistake; it is a birth entry.","confirmed",["D59"]],["Did he die in 1802?","Probably not. He is named as Sophronia's father in 1806, and FamilySearch's shared tree has him living past 1830. The 1802 date may be when he sold the farm.","probable",["D55","D46"]],["Parents","Not known yet. Two online trees make him a son of Thomas Walton (born 1701/02) and his wife Mary Downing or Lydia, who would have been about 75 when he was born, so that can't be right.","uncertain",["D45"]],["Why the trees got it wrong","Thomas Walton of Preston moved to Willington, next door to Tolland, and died there 11 Oct 1778. His will names a son Jonathan, but Thomas's children were born 1718 to 1735. The online trees seem to have merged that older Jonathan with ours.","probable",["D57"]],["Best lead","Our Jonathan, born about 1775, was most likely a grandson of Thomas Walton of Willington, through one of his sons Oliver, Andrew, Ezra, Jonathan, Thomas or Henry. That fits the Willington birthplace another tree gives. One son, Andrew Walton (1733 to 1813, wife Mary Bachelor), was raising children in Tolland County in the 1760s, including an Andrew born about 1769 in Union, so he is one possible father. Not proven: the Willington town records and George Porter's Walton family book are where to check.","uncertain",["D57","D60","D45"]],["The Shakers","Three Waltons are buried in the Shaker cemetery at Enfield, Connecticut. Shakers were a religious community that lived together and did not marry. Henrietta Walton died 11 Aug 1821 aged 25, which fits his daughter Henrietta born 2 Aug 1796 almost to the day. Rosina Walton died 15 Oct 1822 aged 19, so she was born about 1803; no birth record for her has turned up, so she may or may not be theirs. In the 1810 census, Jonathan Walton (written Jon. with a small a, the usual short form of Jonathan, same as Jon. Terry above him) heads a household in Enfield on the same page as the big Shaker households (Nathan Tiffany about 50 people, Daniel Wood about 44), bracketed together with a margin note that is cut off at the page edge. His own household is small: a man of about his age and several children. Together with Fastina's death record below, this shows the family went into the Enfield Shakers between 1806 and 1810. Still to find: whether Jonathan and Chloe themselves stayed, and when they died.","probable",["D65","D61","D62","D64"]],["Daughter Fastina died a Shaker","The Enfield death register for 1870 lists Lusina F. Walton, died 4 April 1870 at Enfield, aged 70 years 11 months 22 days, single, born in Tolland, parents Jonathan and Chloe. Counting back gives 13 April 1799, Fastina's exact birth date. She is the Lucy Walton in the Shaker Cemetery and in the Enfield census of 1850 and 1860. This is the first record that ties the Shakers to Jonathan and Chloe by name.","confirmed",["D67","D63"]],["Birth record","None found. FamilySearch has no Connecticut birth for a Jonathan Walton in 1765 to 1782, so his own birth was probably never written in a town book, or was recorded under a spelling not yet tried.","confirmed",["D66"]],["Living in Willington by 1806","Daughter Sophronia was born 30 May 1806 in Willington, per FamilySearch's shared tree. So the family moved from Tolland to Willington, where the older Waltons lived.","probable",["D55"]],["1800 census","A Jonathan Walton heads a household in Tolland in the 1800 census, per a published list of Walton entries","probable",["D58"]]]},
+CHL:{n:"Chloe Smith",d:"1774 – ?",rt:"confirmed",f:[["Born","19 April 1774, Ashford, Windham County, Connecticut. The Ashford town book records her as Chloe, daughter of Ebenezer and Martha (vol. 4, p. 15).","confirmed",["D56","D17"]],["Death","Mom's tree says 22 Feb 1796, but Jarvis was born in 1797, so that date is a slip (probably her marriage date)","confirmed",["D17"]],["From","Ashford, Connecticut: the Tolland marriage record calls her Chloe Smith of Ashford","confirmed",["D53"]],["Parents","Ebenezer and Martha Smith of Ashford. Her own birth entry in the Ashford town records names them. Martha's maiden name, Eldredge, comes from family histories rather than a town record I have seen yet.","confirmed",["D56","D34","D53"]],["Brothers and sisters","The same Ashford page lists Ebenezer and Martha's children: Martha 1767, Abigail 1770, Ebenezer 1772, Chloe 1774, Anna 1776, triplets 1781, Mary 1784, Jerusha 1787, Asenath 1789, Elisha 1791","confirmed",["D56"]],["Brothers","Triplets born 1781 and named George Washington, Jonathan Trumbull and Nathaniel Greene Smith, after the Revolution's generals and Connecticut's governor. That's likely where Chloe's son Jonathan Trumbull Walton got his name.","probable",["D35","D44"]]]},
+FFB:{n:"Frederick Fanning Blount",d:"1809 – 1897",rt:"confirmed",f:[["Born","6 April 1809, German Flatts, Herkimer County, New York","confirmed",["D17"]],["Married","Anna Watkins, 1833","confirmed",["D17"]],["Died","22 June 1897, Troy, Oakland County, Michigan","confirmed",["D17"]]]},
+ANW:{n:"Anna Watkins",d:"1812 – 1887",rt:"confirmed",f:[["Born","1812, Troy, Oakland County","confirmed",["D17"]],["Died","16 July 1887, Troy","confirmed",["D17"]]]},
+WAB:{n:"Walter Blount",d:"b. 1764",rt:"confirmed",f:[["Born","25 May 1764, Preston, Connecticut","confirmed",["D17"]]]},
+DEH:{n:"Deborah Herrick",d:"",rt:"confirmed",f:[["Child","Mother of Frederick Fanning Blount","confirmed",["D17"]]]},
+AMB:{n:"Ambrose Blount",d:"1717 – 1807",rt:"confirmed",f:[["Also spelled","Blunt","confirmed",["D17"]],["Born","17 July 1717, Norwich, Connecticut","confirmed",["D17"]],["Married","Johanne Clark, 13 December 1739, Norwich","confirmed",["D17"]],["Died","27 June 1807, Griswold, Connecticut","confirmed",["D17"]]]},
+JOC:{n:"Johanne Clark",d:"b. 1720",rt:"confirmed",f:[["Born","17 September 1720, Norwich, Connecticut","confirmed",["D17"]]]},
+HAN:{n:"Hanbury Blount",d:"1681 – 1738",rt:"confirmed",f:[["Also written","Hamborough Blunt","confirmed",["D17"]],["Born","22 November 1681, Andover, Massachusetts","confirmed",["D17"]],["Married","Mehitabel Johnson, Plainfield, Connecticut","confirmed",["D17"]],["Died","1738, Norwich, Connecticut","confirmed",["D17"]]]},
+MEH:{n:"Mehitabel Johnson",d:"b. 1686",rt:"confirmed",f:[["Born","12 July 1686, Andover, Massachusetts","confirmed",["D17"]]]},
+WIB:{n:"William Blunt",d:"c.1642 – 1709",rt:"confirmed",f:[["Also written","Blount","confirmed",["D17"]],["Born","About 1642, son of William Blount, who came over from England","probable",["D26","D30"]],["Married","Elizabeth Ballard, 11 November 1668, Chelmsford, Massachusetts","confirmed",["D25","D27"]],["Died","3 April 1709, Andover, Massachusetts, about age 67","confirmed",["D27"]],["Child","Father of Hanbury. Andover's birth record reads: Hanburrough, son of William and Elizabeth, 22 Sept 1681","confirmed",["D17","D25"]]]},
+GRB:{n:"Elizabeth Ballard",d:"c.1646 – 1689",rt:"confirmed",f:[["Mother of Hanbury","Andover's 1681 birth record names Hanbury's mother as Elizabeth. Mom's tree has Grace here. Grace was a real name in this family, but one generation up: Elizabeth's mother was Grace Ballard, and William's mother was also named Grace. The 1610 date mom's tree gives fits that older Grace, not Hanbury's mother.","confirmed",["D17","D25"]],["Married","William Blunt, 11 November 1668, Chelmsford","confirmed",["D25","D27"]],["Died","11 July 1689, Andover","confirmed",["D27"]]]},
+HUM:{n:"Hugh McMillan",d:"b. 1859",rt:"confirmed",f:[["Born","1859, Brudenell, Glengarry County, Ontario","confirmed",["D17"]],["Married","Elizabeth, 1884","confirmed",["D17"]],["1910","Ingersoll Township, Midland County, with Julia and her brothers and sisters","probable",["D7"]],["Died","Ingersoll Township, Midland County, Michigan","confirmed",["D17"]]]},
+ELM:{n:"Elizabeth McMillan",d:"",rt:"confirmed",f:[["Married","Hugh McMillan, 1884","confirmed",["D17"]],["Maiden name","Not in Mom's tree","confirmed",["D17"]]]},
+ARM:{n:"Allan R. McMillan",d:"b. 1832",rt:"confirmed",f:[["Born","29 October 1832","confirmed",["D17"]],["Married","Margaret Cameron, 14 April 1859, Ottawa, Ontario","confirmed",["D17"]]]},
+MAC:{n:"Margaret Cameron",d:"1837 – 1899",rt:"confirmed",f:[["Born","18 February 1837, Glengarry County, Ontario","confirmed",["D17"]],["Died","3 January 1899, Midland, Michigan","confirmed",["D17"]]]},
+HU2:{n:"Hugh McMillan",d:"1806 – 1831",rt:"confirmed",f:[["Born","1806, Glengarry County, Ontario","confirmed",["D17"]],["Died","11 November 1831, Glengarry","confirmed",["D17"]]]},
+JEC:{n:"Jeanette Cameron",d:"b. 1810",rt:"confirmed",f:[["Born","1810, Glengarry County, Ontario","confirmed",["D17"]]]},
+JRC:{n:"John R. Cameron",d:"b. 1790",rt:"confirmed",f:[["Born","1790, Glengarry County, Ontario","confirmed",["D17"]]]},
+CMP:{n:"Catherine McPhee",d:"b. 1790",rt:"confirmed",f:[["Born","About 1790","confirmed",["D17"]]]},
+JCS:{n:"Jacob Clady",d:"1808 – 1883",rt:"confirmed",f:[["Born","12 July 1808","confirmed",["D15"]],["Died","12 June 1883, Chatfield, Crawford County, Ohio","confirmed",["D15"]],["Buried","Chatfield Township Cemetery","confirmed",["D15"]]]},
+MMS:{n:"Mary Magdalena Sheetz",d:"1817 – 1874",rt:"confirmed",f:[["Born","April 1817, Pennsylvania","confirmed",["D15"]],["Died","13 May 1874, Chatfield, Crawford County, Ohio","confirmed",["D15"]],["Buried","Chatfield Township Cemetery","confirmed",["D15"]]]},
+JFZ:{n:"Jacob Frederick Zoller",d:"1823 – 1911",rt:"confirmed",f:[["Born","18 December 1823, Germany","confirmed",["D15"]],["Died","1 April 1911, Crawford County, Ohio, of old age","confirmed",["D15"]],["Buried","Nazareth Lutheran Cemetery, Chatfield","confirmed",["D15"]]]},
+MFR:{n:"Mary Fried",d:"1833 – 1883",rt:"confirmed",f:[["Born","5 November 1833, Pennsylvania","confirmed",["D15"]],["Died","25 July 1883, Chatfield, Ohio","confirmed",["D15"]],["Buried","Nazareth Lutheran Cemetery, Chatfield","confirmed",["D15"]]]},
+GFZ:{n:"George Frederick Zoller",d:"1786 – 1863",rt:"confirmed",f:[["Born","11 September 1786","confirmed",["D15"]],["Died","30 July 1863, Chatfield, Crawford County, Ohio","confirmed",["D15"]],["Buried","Old Chatfield Lutheran Cemetery","confirmed",["D15"]]]},
+MDS:{n:"Margaret Dorothea Schmeltz",d:"1784 – 1869",rt:"confirmed",f:[["Born","4 August 1784","confirmed",["D15"]],["Died","28 January 1869, Chatfield, Ohio","confirmed",["D15"]],["Buried","Old Chatfield Lutheran Cemetery","confirmed",["D15"]]]},
+JEI:{n:"Jacob Eis",d:"1810 – 1889",rt:"confirmed",f:[["Born","5 August 1810, Germany","confirmed",["D15"]],["Died","24 August 1889, Henry County, Ohio","confirmed",["D15"]],["Buried","Brinkman Cemetery, Florida, Henry County","confirmed",["D15"]]]},
+EMA:{n:"Eva Martin",d:"1809 – 1892",rt:"confirmed",f:[["Born","1 May 1809, Germany","confirmed",["D15"]],["Died","28 December 1892, Henry County, Ohio","confirmed",["D15"]],["Buried","Brinkman Cemetery","confirmed",["D15"]]]},
+JOE:{n:"Johann Eis",d:"",rt:"confirmed",f:[["Died","At sea, of illness, apparently on the voyage from Germany","confirmed",["D15"]]]},
+HFR:{n:"Herman Frederic Rausch",d:"1805 – 1870",rt:"confirmed",f:[["Born","5 February 1805, Bavaria, Germany","confirmed",["D15"]],["Died","4 September 1870, Napoleon, Henry County, Ohio","confirmed",["D15"]],["Buried","Knipp Cemetery, Napoleon","confirmed",["D15"]]]},
+AMH:{n:"Anna Maria Huber",d:"1819 – 1896",rt:"confirmed",f:[["Born","July 1819, Bavaria, Germany","confirmed",["D15"]],["Died","7 January 1896, Napoleon, Ohio","confirmed",["D15"]],["Buried","Knipp Cemetery, Napoleon","confirmed",["D15"]]]},
+CCH:{n:"Carl Charles Huber",d:"1798 – 1891",rt:"confirmed",f:[["Born","2 March 1798, Germany","confirmed",["D15"]],["Died","4 January 1891, Holgate, Henry County, Ohio","confirmed",["D15"]],["Buried","Knipp Cemetery, Napoleon","confirmed",["D15"]]]},
+AHA:{n:"Anna Maria Hager",d:"",rt:"confirmed",f:[["Child","Mother of Anna Maria Huber","confirmed",["D15"]]]},
+JER:{n:"Jerome Reynolds",d:"1821 – 1887",rt:"uncertain",f:[["Child","Father of George W. Reynolds, per several family trees","uncertain",["D23"]],["Family","Other children: Susanna, Sarah Jane (McGee), William R., Jerome N., Edward Oscar, Asa Dunn and Elizabeth (Parker), plus some listed as private","uncertain",["D23"]]]},
+MAT:{n:"Matilda Riegle",d:"1821 – 1879",rt:"uncertain",f:[["Also spelled","Reigle, Reigel","uncertain",["D23"]],["Child","Mother of George W. Reynolds","uncertain",["D23"]]]},
+WBS:{n:"William Blount",d:"c.1603 – 1691",rt:"uncertain",f:[["Born in England","About 1603, said to be from Bristol, Gloucestershire. ★ The immigrant on this line.","uncertain",["D26","D30"]],["Crossing","Said to have been in Barbados in 1635, then came to New England and settled in Andover","uncertain",["D26"]],["Children","William (about 1642) and Samuel (1647)","probable",["D26","D30"]],["Note","These dates and his English roots come from family compilations (a 1930 Blunt family history and later trees), not from records I could see. Treat as a lead.","uncertain",["D30"]]]},
+GRC:{n:"Grace Blount",d:"c.1610 – 1694",rt:"uncertain",f:[["Wife","Wife of William Blount the immigrant. Mom's tree's Grace, with the 1610 date, likely belongs here.","uncertain",["D17","D30"]]]},
+FRB:{n:"Francis Blount",d:"c.1565 – c.1618",rt:"uncertain",f:[["Place","Bristol, Gloucestershire, England","uncertain",["D30","D31"]],["Child","Second son William is described as 'William in the Barbadoes', the one who came to Andover","uncertain",["D31"]],["Note","From online family compilations only; not proven","uncertain",["D31"]]]},
+MHB:{n:"Margaret Hanbury",d:"c.1576 – 1630",rt:"uncertain",f:[["Place","England","uncertain",["D30","D31"]],["The name","If she is right, she is why the name Hanbury (Hanburrough, Hamborough) ran in the family for generations","uncertain",["D30"]]]},
+WBA:{n:"William Ballard",d:"c.1617 – 1689",rt:"probable",f:[["Born","England, about 1617","probable",["D27"]],["Of Andover","An early settler of Andover; died 10 July 1689","probable",["D27"]],["Gave","Low meadow land to William Blunt when he married daughter Elizabeth","probable",["D28"]],["Note","Not the William Ballard of Lynn who came on the James in 1635; old books mixed the two up","probable",["D27"]]]},
+GBA:{n:"Grace Ballard",d:"d. after 1689",rt:"probable",f:[["Wife","Widow of William Ballard; signed the settlement of his estate","probable",["D28"]]]},
+WJO:{n:"William Johnson",d:"c.1653 – 1727",rt:"probable",f:[["Rank","Sergeant","probable",["D29"]],["Married","Sarah Lovejoy, 23 May 1678, Andover","probable",["D29","D32"]],["Child","Mehitabel, born 12 July 1686, is listed among their children","probable",["D29"]],["Died","16 April 1727, Andover","probable",["D29"]]]},
+SLO:{n:"Sarah Lovejoy",d:"1654 – 1706",rt:"probable",f:[["Born","11 April 1654, Andover","probable",["D32"]],["Died","22 February 1706, Andover","probable",["D32"]]]},
+JJO:{n:"John Johnson",d:"c.1609 – after 1683",rt:"probable",f:[["Born in England","About 1609. ★ Immigrant.","probable",["D33"]],["Crossing","Listed at London on 13 July 1635, age 26, with wife Susan (24) and children, as passengers for New England on the ship James","probable",["D33"]],["Settled","Ipswich, then Andover, Massachusetts","probable",["D33"]],["Note","WikiTree lists William, who married Sarah Lovejoy, as his son; one compiler calls the link likely but not proven","probable",["D33"]]]},
+SUJ:{n:"Susanna Johnson",d:"c.1611 – 1683",rt:"probable",f:[["Crossing","Came on the James in 1635, age 24","probable",["D33"]],["Died","12 September 1683, Andover","probable",["D33"]]]},
+JLO:{n:"John Lovejoy",d:"1622 – 1690",rt:"probable",f:[["Born in England","Baptized 14 July 1622, Caversham, Oxfordshire ('John Lovejoye, s. Willm'). ★ Immigrant.","probable",["D32"]],["Married","Mary Osgood, 1 January 1651, Ipswich","probable",["D32"]],["Militia","Served in King Philip's War, 1676","probable",["D32"]],["Died","7 November 1690, Andover","probable",["D32"]]]},
+MOS:{n:"Mary Osgood",d:"1633 – 1675",rt:"probable",f:[["Born in England","1633, Marlborough, Wiltshire. Daughter of immigrants Christopher and Mary (Everett) Osgood.","probable",["D32"]],["Died","15 July 1675, Andover","probable",["D32"]]]},
+EBS:{n:"Ebenezer Smith",d:"1741 – c.1791",rt:"confirmed",f:[["Born","12 August 1741, Ashford, Connecticut. The Ashford town book records him as Ebenezer, son of Samuel and Zephara (vol. 1, p. 55).","confirmed",["D56","D34"]],["Revolutionary War","Private under Capt. Daniel Allen and Col. Samuel Wyllys, per Daughters of the American Revolution records. ★ A Revolutionary War patriot.","probable",["D35"]],["Married","Martha Eldredge, about 1767–68","probable",["D34"]],["Children","Twelve, recorded in Ashford 1767 to 1791, including Chloe (1774) and the 1781 triplets Washington, Trumbull and Greene","confirmed",["D56","D35"]],["Note","The right parents for him were worked out in two articles in the Connecticut Nutmegger (1990 and 2004).","probable",["D34"]]]},
+MEL:{n:"Martha Eldredge",d:"1747 – after 1791",rt:"probable",f:[["Born","29 April 1747, Willington, Connecticut","probable",["D34","D37"]],["Parents","Jesse Eldredge and Abigail (Smith) Eldredge, Cape Cod families","probable",["D34","D37"]],["Note","Born in Willington, the same town the Waltons lived in. So Chloe's mother and Jonathan's family came from the same small town.","probable",["D34","D57"]]]},
+SSM:{n:"Samuel Smith",d:"c.1697 – 1753",rt:"confirmed",f:[["In Ashford","The Ashford town book records Ebenezer (1741) and Joshua (1743) as sons of Samuel and Zephara (Zipporah) Smith","confirmed",["D56"]],["Born","About 1697, Dedham, Massachusetts","probable",["D36"]],["Married","Zipporah Morse, 30 May 1722, Needham, Massachusetts","probable",["D36"]],["Died","1 March 1753, Ashford, Connecticut; buried Old Ashford Cemetery","probable",["D36"]]]},
+ZMO:{n:"Zipporah Morse",d:"1702 – c.1780",rt:"probable",f:[["In Ashford","Named as Zephara, mother of Ebenezer (1741), in the Ashford town book","confirmed",["D56"]],["Born","10 April 1702, Medfield, Massachusetts","probable",["D36"]],["Parents","Joshua Morse and Elizabeth Penniman","probable",["D36"]]]},
+JSD:{n:"John Smith",d:"",rt:"uncertain",f:[["Who","Of Dedham and Needham; a Needham selectman (1707) who built a bridge over the Charles River in 1709","uncertain",["D47"]],["Parents","Christopher Smith and Mary Fairbanks of Dedham; Christopher's father came to Dedham from England in 1642","uncertain",["D47"]]]},
+ADY:{n:"Abigail Day",d:"",rt:"uncertain",f:[["Child","Mother of Samuel Smith","uncertain",["D36"]]]},
+JMO:{n:"Joshua Morse",d:"",rt:"uncertain",f:[["Place","Medfield, Massachusetts","uncertain",["D36"]]]},
+EPE:{n:"Elizabeth Penniman",d:"",rt:"uncertain",f:[["Child","Mother of Zipporah Morse","uncertain",["D36"]]]},
+JEL:{n:"Jesse Eldredge",d:"1715 – 1794",rt:"probable",f:[["Born","9 August 1715, Eastham, Cape Cod, Massachusetts","probable",["D37"]],["Married","Abigail Smith, 1734, on Cape Cod","probable",["D37"]],["Moved","To Willington, Connecticut","probable",["D37"]],["Died","17 December 1794, Willington","probable",["D37"]],["Family line","The Eldredges trace to William Eldredge, said to have come from Great Saxham, Suffolk, England, to Cape Cod in the 1630s","uncertain",["D48"]]]},
+AFS:{n:"Abigail Smith",d:"1718 – 1793",rt:"probable",f:[["Born","17 December 1718, Eastham, Cape Cod","probable",["D37","D38"]],["Died","16 March 1793, Willington, Connecticut","probable",["D37"]],["★ Mayflower","Through her, you descend from two Mayflower passengers: Stephen Hopkins (her great-great-grandfather) and Elder William Brewster.","probable",["D38","D39","D41"]]]},
+CSS:{n:"Capt. Samuel Smith",d:"1691 – 1768",rt:"probable",f:[["Born","13 February 1691, Eastham, Cape Cod","probable",["D38","D39"]],["Married","Abigail Freeman, 9 October 1712, Eastham","probable",["D38"]],["Died","18 July 1768, Wellfleet, Massachusetts","probable",["D38"]],["Published","His family is in the Mayflower Society's Stephen Hopkins volume (Mayflower Families, vol. 6)","probable",["D39"]]]},
+AFR:{n:"Abigail Freeman",d:"1692 – 1737",rt:"probable",f:[["Born","22 February 1692, Eastham","probable",["D38"]],["Died","17 May 1737, Wellfleet, in her 46th year (gravestone)","probable",["D38"]]]},
+SS2:{n:"Samuel Smith",d:"1668 – 1692",rt:"probable",f:[["Born","26 May 1668, Eastham","probable",["D39"]],["Married","Bathshua Lothrop, 26 May 1690","probable",["D39"]],["Died","22 September 1692, Eastham, age 24","probable",["D39"]]]},
+BLO:{n:"Bathshua Lothrop",d:"c.1671 – c.1742",rt:"probable",f:[["Remarried","Samuel Freeman of Eastham after Samuel Smith died","probable",["D39"]]]},
+SS1:{n:"Samuel Smith",d:"1641 – 1697",rt:"probable",f:[["Baptized","11 July 1641, Hingham, Massachusetts","probable",["D39"]],["Married","Mary Hopkins, 3 January 1665/6, Eastham","probable",["D39"]],["Work","Whaling and mackerel fishing, and was said to be very successful","probable",["D39"]],["Died","22 March 1696/7, Eastham","probable",["D39"]],["Father","Ralph Smith of Hingham and Eastham","probable",["D39"]]]},
+MHO:{n:"Mary Hopkins",d:"1640 – 1700",rt:"probable",f:[["Born","November 1640, Yarmouth, Plymouth Colony","probable",["D39","D40"]],["Parents","Giles Hopkins and Catherine Whelden","probable",["D39","D40"]],["Died","2 July 1700, Eastham","probable",["D39"]]]},
+RSM:{n:"Ralph Smith",d:"c.1613 – 1685",rt:"uncertain",f:[["Place","Hingham, then Eastham","uncertain",["D39"]]]},
+GHO:{n:"Giles Hopkins",d:"c.1608 – 1690",rt:"probable",f:[["★ Mayflower","Came over on the Mayflower in 1620 at about 12, with his father Stephen","probable",["D40"]],["Married","Catherine Whelden, 9 October 1639","probable",["D40"]],["Children","Ten, born 1640 to 1664; Mary was the first","probable",["D40"]]]},
+CWH:{n:"Catherine Whelden",d:"",rt:"probable",f:[["Parents","Daughter of Gabriel Whelden","uncertain",["D39"]]]},
+STH:{n:"Stephen Hopkins",d:"1581 – 1644",rt:"probable",f:[["★ Mayflower passenger","Came over in 1620 and signed the Mayflower Compact. Earlier, in 1609, he was shipwrecked on Bermuda aboard the Sea Venture on the way to Jamestown. Most scholars think that wreck helped inspire Shakespeare's The Tempest.","probable",["D40","D49"]],["From","Baptized 30 April 1581, Upper Clatford, Hampshire, England","probable",["D49"]],["First wife","Mary (possibly Mary Kent), mother of Giles; Giles was baptized in Hursley, Hampshire, 1607/8","uncertain",["D49"]],["Died","1644, Plymouth Colony","probable",["D49"]],["Relation","Your 12x great-grandfather, through Chloe Smith","probable",["D39","D40"]]]},
+NFR:{n:"Nathaniel Freeman",d:"1669 – 1760",rt:"probable",f:[["Born","20 March 1669, Eastham. The town clerk wrote: Nathaniell Freeman the son of Mr John Freeman, borne the 20th of March 1669","probable",["D41"]],["Died","4 January 1760, Eastham, age 90","probable",["D41"]],["Wife","Mary, probably Mary Howland (born 1666, Dartmouth), daughter of Zoeth Howland","uncertain",["D43"]]]},
+MHW:{n:"Mary (Howland?)",d:"1666 – 1743",rt:"uncertain",f:[["Who","Wife of Nathaniel Freeman; died 29 January 1742/3, Eastham","probable",["D43"]],["Maiden name","Probably Howland. No marriage record survives; the case rests on her grandson being named Zoeth, a Howland family name.","uncertain",["D43"]]]},
+JFR:{n:"John Freeman",d:"1627 – 1719",rt:"probable",f:[["Born in England","Baptized 28 January 1626/7, Billingshurst, Sussex. ★ Immigrant, came in 1635 with his father on the ship Abigail","probable",["D42"]],["Married","Mercy Prence, 14 February 1649/50","probable",["D42"]],["Service","Major of the Barnstable troop; deacon of the Eastham church","probable",["D42"]],["Died","28 October 1719, Eastham","probable",["D42"]]]},
+MPR:{n:"Mercy Prence",d:"1631 – 1711",rt:"probable",f:[["Parents","Governor Thomas Prence of Plymouth Colony and Patience Brewster, daughter of Mayflower passenger Elder William Brewster","probable",["D42","D41"]]]},
+EFR:{n:"Edmund Freeman",d:"c.1596 – 1682",rt:"probable",f:[["From","Pulborough and Billingshurst, Sussex, England","probable",["D42"]],["Crossing","Sailed from Plymouth, England, 4 June 1635, on the Abigail","probable",["D42"]],["Known for","A founder of Sandwich, Massachusetts","probable",["D42"]],["Died","1682, Sandwich","probable",["D42"]]]},
+BHO:{n:"Bennett Hodsoll",d:"d. 1630",rt:"probable",f:[["Married","Edmund Freeman, 16 June 1617; buried at Pulborough, Sussex, 12 April 1630","probable",["D42"]]]},
+TPR:{n:"Thomas Prence",d:"c.1600 – 1673",rt:"probable",f:[["Who","Governor of Plymouth Colony, of Lechlade, Gloucestershire, England. He and Patience had 4 children.","probable",["D50"]]]},
+PBR:{n:"Patience Brewster",d:"c.1600 – 1634",rt:"probable",f:[["Who","Daughter of Elder William Brewster; came to Plymouth on the Anne in July 1623","probable",["D50"]],["Died","12 December 1634","probable",["D50"]]]},
+WBR:{n:"Elder William Brewster",d:"c.1566 – 1644",rt:"probable",f:[["★ Mayflower passenger","Religious leader of the Pilgrims; came on the Mayflower in 1620","probable",["D50"]],["From","Born 1566 or 1567, most likely in Scrooby, Nottinghamshire, England","probable",["D50"]],["Died","10 April 1644, Duxbury, Plymouth Colony","probable",["D50"]],["Relation","Your 12x great-grandfather, through Chloe Smith","probable",["D41","D42"]]]},
+LGB:{n:"The Blount knights (legend)",d:"1100s – 1600s",rt:"family",lg:1,role:"Family legend, not proven",f:[["The story","Family compilations say Francis Blount of Bristol came from the medieval Blounts: Sir Walter Blount of Sodington and Rock, and Sir Walter Blount, killed at the Battle of Shrewsbury in 1403 and written into Shakespeare's Henry IV. Older lore goes back to a Danish king and knights with William the Conqueror.","family",["D26","D51"]],["How sure","Not proven. Two links are missing: William of Andover to Francis of Bristol, and Francis to the knightly family. Sir Walter Blount himself was real.","uncertain",["D51","D52"]]]},
+S_AJS:{"n": "Angela Jean Sager", "d": "b. 1984", "rt": "confirmed", "f": [["Daughter", "Born 25 December 1984. Rena's mother.", "confirmed", ["intake"]], ["Parents", "Michael J. Sager's 2011 obituary names his daughters Donna and Angela Sager of Marquette, and his granddaughter Rena.", "confirmed", ["DS3"]], ["Grandparents", "Named as a granddaughter in Jean 'Pat' Sager's 2010 obituary.", "confirmed", ["DS2"]]], "role": "Rena's mother"},
+S_MJS:{"n": "Michael J. Sager", "d": "1955 – 2011", "rt": "confirmed", "f": [["Birth/parents", "Born 26 Jun 1955 Laurium, son of Joseph G. and Jean E. (Eckloff) Sager Jr.", "confirmed", ["DS3"]], ["Marriage", "Married Peggy Stella 12 Aug 1978, Mohawk; Marquette residents from 1980", "confirmed", ["DS3"]], ["Death", "Died 10 Sep 2011, Mather Nursing Center, Ishpeming; SSDI agrees", "confirmed", ["DS3"]], ["Son of Jean", "Named 'Michael (Peggy) Sager of Marquette' in mother's 2010 obituary", "confirmed", ["DS2"]]]},
+S_PS:{"n": "Peggy Stella", "d": "", "rt": "confirmed", "f": [["Maiden name", "Born Stella; married Michael J. Sager 12 Aug 1978 in Mohawk", "confirmed", ["DS3"]], ["Parents", "Not found yet. The Stella family of Mohawk in Keweenaw County is the place to look.", "uncertain", []]]},
+S_JGS:{"n": "Joseph G. 'Brad' Sager Jr.", "d": "c.1927 – before 2019", "rt": "confirmed", "f": [["Marriage", "Married Jean 'Pat' Eckloff 15 Aug 1947", "confirmed", ["DS2"]], ["Parents", "Brother Benedict's obituary: son of Joseph and Beatrice (Lloyd) Sager; Joseph (Brad) predeceased", "confirmed", ["DS4"]], ["Parents", "Sister Judith Hatala's obituary: daughter of Joseph and Beatrice Sager of Ahmeek; brother Joseph predeceased", "confirmed", ["DS5"]]]},
+S_JES:{"n": "Jean E. 'Pat' Eckloff", "d": "1926 – 2010", "rt": "confirmed", "f": [["Birth/parents", "Born 27 Jan 1926 Copper City, daughter of John and Evelyn (Martin) Eckloff; Calumet HS 1944", "confirmed", ["DS2"]], ["Burial", "Calvary Cemetery, Ahmeek", "confirmed", ["DS2"]], ["Daughter of John", "Named 'Jean 'Pat' (Joseph) Sager of Ahmeek' in father's 1994 obituary", "confirmed", ["DS6"]], ["Conflict", "Death date 23 Jan (obituary text) vs 25 Jan 2010 (Tribute Archive header)", "uncertain", ["DS7"]]]},
+S_JBS:{"n": "Joseph Benedict Sager", "d": "1904 – 1987", "rt": "probable", "f": [["Birth/death", "SSDI b. 26 Feb 1904, Ahmeek, d. Mar 1987; tree: born Phoenix, died Laurium", "probable", ["DS8"]], ["Spouse", "Wife Beatrice (children's obituaries)", "confirmed", ["DS4", "DS5"]], ["Parents", "MyHeritage tree data: parent Barbara Zagar (born Grahek); siblings Barbara Kestner (born Zagar), Mary Gregorcic, Martin Zagar", "probable", ["DS8"]], ["WikiTree", "Joseph Benedict Zagar listed with Zagar family of Ahmeek", "probable", ["DS9"]]]},
+S_BLS:{"n": "Beatrice Louise (Lloyd or Benney)", "d": "", "rt": "probable", "f": [["Maiden name", "Lloyd, per son Benedict Lloyd Sager's obituary", "probable", ["DS4"]], ["Maiden name", "Benney, per Ancestry index entry for daughter Barbara Jean Sager (1931-2014)", "uncertain", ["DS10"]]]},
+S_JSE:{"n": "John Stephen Eckloff", "d": "1904 – 1994", "rt": "confirmed", "f": [["Birth/parents", "Born 1 Jul 1904 Ishpeming, son of Maria & Oscar Eckloff", "confirmed", ["DS6"]], ["Marriage", "Married Evelyn Blanche Martin 15 May 1926, Calumet", "confirmed", ["DS6"]], ["Burial", "Lake View Cemetery, Calumet", "confirmed", ["DS6"]]]},
+S_EBM:{"n": "Evelyn Blanche Martin", "d": "? – 1982", "rt": "confirmed", "f": [["Marriage/death", "Married John S. Eckloff 1926; died 28 Sep 1982", "confirmed", ["DS6"]], ["Maiden name", "Children's obituaries: Evelyn (Martin) Eckloff", "confirmed", ["DS11", "DS12"]]]},
+S_GZ:{"n": "George Žagar", "d": "1856 – 1928", "rt": "probable", "f": [["Birth/death", "WikiTree Zagar-4", "probable", ["DS13", "DS9"]], ["Children", "Father (as George D. Zagar, wife Barbara Grahek) of Barbara Sager 1889-1953 and Frank Zagar 1905-1986", "probable", ["DS10", "DS14"]]]},
+S_BG:{"n": "Barbara Grahek", "d": "1865 – 1950", "rt": "probable", "f": [["Birth/death", "WikiTree Grahek-12", "probable", ["DS13"]], ["Namesake", "Different person: Barbara (Supanchich) Grahek 1866-1947, Lake View Cem., Calumet - do not merge", "confirmed", ["DS15"]]]},
+S_OFE:{"n": "Oscar Frank Eklöf", "d": "1881 – 1952", "rt": "probable", "f": [["Son John", "Named as father 'Oscar' in John S. Eckloff obituary", "confirmed", ["DS6"]], ["Identity", "Forum inquiry: Oscar Frank Eklof b. 5 Aug 1881 with son John Stephen b. 1904 m. 1926 Evelyn Blanche Martin", "probable", ["DS16", "DS17"]], ["Tree", "Parents Charles Andrew & Clara Eckloff; wife Maria Sofia Kollioja; d. 29 Feb 1952 Kingsford", "probable", ["DS18"]], ["Immigration", "1901 Clara Ecklof arrived Quebec on Tunisian with sons Frans 19, Isak 14", "probable", ["DS17"]], ["Conflict", "Death 1952 (stone, tree) vs 1956 (inquirer)", "uncertain", ["DS17", "DS16"]]]},
+S_MSK:{"n": "Maria Sofia Kollioja", "d": "c.1880 – ?", "rt": "probable", "f": [["Mother of John", "'Maria' named in son John's obituary", "confirmed", ["DS6"]], ["Maiden name", "Kollioja/Kallioja per tree and forum", "probable", ["DS18", "DS16"]]]},
+S_CAE:{"n": "Carl Anders Eklöf", "d": "1848 – 1917", "rt": "probable", "f": [["Death cert", "1917 MI death cert (forum transcription): wife Clara; parents Andrew Eckloff & Albertina Salo; b. 26.11.1848", "probable", ["DS16", "DS17"]], ["Baptism", "Born 25.11.1848 Karijoki to Anders Jakobsson Peltoniemi and Albertina (parish records cited)", "probable", ["DS16"]], ["Son Isaac", "Isaac Nestor Ecklof m. 15 Sep 1906 Ishpeming; parents Charles Ecklof and Clara Dahlberg", "probable", ["DS17"]]]},
+S_CL:{"n": "Clara Mattsdotter", "d": "c.1846 – 1931", "rt": "probable", "f": [["Identity", "Klara Mattsdr b. 1847 (Institute of Migration); 'Clara Dahlberg' in son's 1906 marriage", "probable", ["DS17"]]]},
+S_AJE:{"n": "Anders Jakobsson Eklöf", "d": "b. 1817", "rt": "probable", "f": [["Birth", "Karijoki communion book 1860-66 (forum citation)", "probable", ["DS16"]], ["Marriage", "m. Albertina Isaksdotter Salo 31 Dec 1845, Karijoki", "probable", ["DS16"]]]},
+S_AIS:{"n": "Albertina Isaksdotter Salo", "d": "b. c.1824", "rt": "probable", "f": [["Marriage", "m. Anders Jakobsson Peltoniemi/Eklof 31 Dec 1845, Karijoki", "probable", ["DS16"]]]},
+RN:{"n":"Rena Marie Kristin Sager","d":"b. 2011","rt":"confirmed","role":"Our daughter","f":[["Born","21 May 2011","confirmed",["intake"]],["Parents","Anthony Reynolds and Angela Sager","confirmed",["intake"]],["Named","Her grandfather Michael J. Sager's 2011 obituary lists her among his grandchildren","confirmed",["DS3"]]]},};
+const L={"P0": ["P1", "P2"], "P1": ["P3", "P4"], "P2": ["P5", "P6"], "P3": ["P7", "P8"], "P4": ["P9", "P10"], "P5": ["P11", "P12"], "P6": ["P13", "P14"], "P7": ["CER", "EJF"], "P8": ["HOC", "ECE"], "P11": ["CJW", "THM"], "P12": ["HUM", "ELM"], "P14": ["CJB", "HIL"], "CER": ["GWR", "LEN"], "EJF": ["SMF", "RAM"], "HOC": ["JAC", "SUZ"], "ECE": ["WEI", "ELR"], "CJW": ["JBW", "ART"], "THM": ["JMG", null], "HUM": ["ARM", "MAC"], "JBW": ["JAR", "SAL"], "ART": ["FFB", "ANW"], "ARM": ["HU2", "JEC"], "JAR": ["JTW", "CHL"], "FFB": ["WAB", "DEH"], "JEC": ["JRC", "CMP"], "WAB": ["AMB", "JOC"], "AMB": ["HAN", "MEH"], "HAN": ["WIB", "GRB"], "JAC": ["JCS", "MMS"], "SUZ": ["JFZ", "MFR"], "JFZ": ["GFZ", "MDS"], "WEI": ["JEI", "EMA"], "JEI": ["JOE", null], "ELR": ["HFR", "AMH"], "AMH": ["CCH", "AHA"], "GWR": ["JER", "MAT"], "WIB": ["WBS", "GRC"], "WBS": ["FRB", "MHB"], "GRB": ["WBA", "GBA"], "MEH": ["WJO", "SLO"], "WJO": ["JJO", "SUJ"], "SLO": ["JLO", "MOS"], "CHL": ["EBS", "MEL"], "EBS": ["SSM", "ZMO"], "SSM": ["JSD", "ADY"], "ZMO": ["JMO", "EPE"], "MEL": ["JEL", "AFS"], "AFS": ["CSS", "AFR"], "CSS": ["SS2", "BLO"], "SS2": ["SS1", "MHO"], "SS1": ["RSM", null], "MHO": ["GHO", "CWH"], "GHO": ["STH", null], "AFR": ["NFR", "MHW"], "NFR": ["JFR", "MPR"], "JFR": ["EFR", "BHO"], "MPR": ["TPR", "PBR"], "PBR": ["WBR", null], "FRB": ["LGB", null], "S_AJS": ["S_MJS", "S_PS"], "S_MJS": ["S_JGS", "S_JES"], "S_JGS": ["S_JBS", "S_BLS"], "S_JES": ["S_JSE", "S_EBM"], "S_JBS": ["S_GZ", "S_BG"], "S_JSE": ["S_OFE", "S_MSK"], "S_OFE": ["S_CAE", "S_CL"], "S_CAE": ["S_AJE", "S_AIS"], "RN": ["P0", "S_AJS"]};
+const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const chip=r=>`<span class="chip c-${r}">${R[r]}</span>`;
+const UW=284,UH=104,SEP=UW+26,ROW=150,PAD=56,HALF=71;
+const RT="RN";const ROLE=["Rena",["Father","Mother"],["Grandfather","Grandmother"],["Great-grandfather","Great-grandmother"]];
+const role=(d,m)=>d===0?"Our daughter":"Rena's "+(d<4?ROLE[d][m?0:1].toLowerCase():`${d-2}x great-${m?"grandfather":"grandmother"}`);
+const meta={};
+(function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");
+const has=id=>!!(L[id]&&L[id].some(Boolean));
+const ALL=Object.keys(L).filter(has);
+let E=new Set([RT,"P0","S_AJS"]);
+const tree=document.getElementById("tree"),stage=document.getElementById("stage"),sizer=document.getElementById("sizer"),view=document.getElementById("view"),svg=document.getElementById("lines");
+let POS={},UPOS={},W=0,H=0;
+// unit X = the parents of X, at generation d = meta[X].d+1
+function lay(X){
+  const [f,m]=L[X];const d=meta[X].d+1;const solo=!(f&&m);
+  const subs=[];if(f&&E.has(f)&&has(f))subs.push([lay(f),solo?0:-HALF]);if(m&&E.has(m)&&has(m))subs.push([lay(m),solo?0:HALF]);
+  let nodes=[],con={};
+  const merge=(T,s)=>{for(const [n,x,dd] of T.nodes)nodes.push([n,x+s,dd]);for(const k in T.con){const [a,b]=T.con[k];con[k]=con[k]?[Math.min(con[k][0],a+s),Math.max(con[k][1],b+s)]:[a+s,b+s]}};
+  let ux=0;
+  if(subs.length===1){const [T,off]=subs[0];merge(T,0);ux=-off}
+  else if(subs.length===2){const [A]=subs[0],[B]=subs[1];let s=SEP;for(const k in A.con)if(B.con[k])s=Math.max(s,A.con[k][1]-B.con[k][0]+SEP);merge(A,0);merge(B,s);ux=s/2}
+  const w=solo?UW/2:UW;
+  // unit occupies [ux-w/2, ux+w/2]; record as center range with half-width padding handled by SEP
+  nodes.push([X,ux,d]);con[d]=con[d]?[Math.min(con[d][0],ux),Math.max(con[d][1],ux)]:[ux,ux];
+  nodes=nodes.map(([n,x,dd])=>[n,x-ux,dd]);for(const k in con)con[k]=[con[k][0]-ux,con[k][1]-ux];
+  return {nodes,con};
+}
+const svgUp='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const svgDn='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function per(id){const p=P[id],m=meta[id];return `<button class="per ${m.d?m.side:"me"}${p.lg?" lg":""}" data-id="${id}"><span class="dot ${p.rt||"uncertain"}" title="${R[p.rt||"uncertain"]}"></span><span class="nm">${e(p.n)}</span>${p.d?`<span class="dt">${e(p.d)}</span>`:""}</button>`}
+function arrow(id,left){if(!id||!has(id))return "";const o=E.has(id);const m=meta[id];
+  return `<button class="arr ${m.d?m.side:"me"} ${o?"open":""}" data-tog="${id}" style="left:${left}px" aria-label="${o?"Hide":"Show"} ${e(P[id].n)}'s parents" title="${o?"Hide":"Show"} parents">${o?svgDn:svgUp}</button>`}
+function render(){
+  const T=lay(RT);
+  const maxD=Math.max(...T.nodes.map(n=>n[2]));
+  const minX=Math.min(...T.nodes.map(n=>n[1]))-UW/2,maxX=Math.max(...T.nodes.map(n=>n[1]))+UW/2;
+  W=maxX-minX+2*PAD;H=(maxD)*ROW+UH+2*PAD;
+  const X0=-minX+PAD,Y=d=>(maxD-d)*ROW+PAD;
+  POS={};UPOS={};let html="";
+  // Anthony
+  const ax=X0;POS[RT]={x:ax,y:Y(0)};
+  html+=`<div class="unit me" style="left:${ax-95}px;top:${Y(0)}px">${per(RT)}</div>`;
+  for(const [X,x,d] of T.nodes){const [f,m]=L[X];const solo=!(f&&m);const cx=x+X0,y=Y(d);UPOS[X]={x:cx,y};
+    const w=solo?UW/2:UW,l=cx-w/2;
+    if(f)POS[f]={x:solo?cx:cx-HALF,y};if(m)POS[m]={x:solo?cx:cx+HALF,y};
+    html+=`<div class="unit ${solo?"solo":""}" style="left:${l}px;top:${y}px">${f?per(f):""}${m?per(m):""}${f?arrow(f,solo?w/2:HALF):""}${m?arrow(m,solo?w/2:w-HALF):""}</div>`}
+  tree.innerHTML=html;
+  for(const el of [tree,stage]){el.style.width=W+"px";el.style.height=H+"px"}
+  let d="";
+  for(const X in UPOS){const a=POS[X],u=UPOS[X];if(!a)continue;const cx=a.x,cy=a.y,px=u.x,py=u.y+UH,my=(cy+py)/2;
+    const r=Math.min(12,Math.abs(px-cx)/2);const s=px<cx?-1:1;
+    d+=Math.abs(px-cx)<1?`M${cx},${cy}V${py}`:`M${cx},${cy}V${my+r}Q${cx},${my} ${cx+s*r},${my}H${px-s*r}Q${px},${my} ${px},${my-r}V${py}`}
+  svg.innerHTML=`<path d="${d}"/>`;svg.setAttribute("width",W);svg.setAttribute("height",H);
+  allBtn.textContent=E.size>=ALL.length?"⇣":"⇕";allBtn.setAttribute("aria-label",E.size>=ALL.length?"Back to grandparents":"Show every generation");allBtn.title=allBtn.getAttribute("aria-label");
+}
+const allBtn=document.getElementById("all");
+let scale=1;
+function apply(){stage.style.transform=`scale(${scale})`;sizer.style.width=W*scale+"px";sizer.style.height=H*scale+"px"}
+// keep a person fixed on screen across re-renders/zooms
+function anchored(id,fn){const a=POS[id];const sx=a.x*scale+sizer.offsetLeft-view.scrollLeft,sy=a.y*scale+sizer.offsetTop-view.scrollTop;fn();
+  const b=POS[id]||POS[RT];view.scrollLeft=b.x*scale+sizer.offsetLeft-sx;view.scrollTop=b.y*scale+sizer.offsetTop-sy}
+function home(){const b=POS[RT];view.scrollTo({left:b.x*scale+sizer.offsetLeft-view.clientWidth/2,top:sizer.offsetHeight})}
+function centerId(){const cx=view.scrollLeft+view.clientWidth/2,cy=view.scrollTop+view.clientHeight/2;let best=RT,bd=1e18;for(const id in POS){const p=POS[id];const dx=p.x*scale+sizer.offsetLeft-cx,dy=p.y*scale+sizer.offsetTop-cy;const dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=id}}return best}
+render();scale=Math.min(1,Math.max(.45,(view.clientWidth-16)/W));apply();home();
+addEventListener("resize",apply);
+document.getElementById("zi").onclick=()=>anchored(centerId(),()=>{scale=Math.min(1.6,scale*1.25);apply()});
+document.getElementById("zo").onclick=()=>anchored(centerId(),()=>{scale=Math.max(.15,scale/1.25);apply()});
+document.getElementById("me").onclick=home;
+allBtn.onclick=()=>{const full=E.size>=ALL.length;E=full?new Set([RT,"P0","S_AJS"]):new Set(ALL);render();
+  if(!full){scale=Math.min(scale,Math.max(.2,(view.clientWidth-16)/W))}else{scale=Math.min(1,Math.max(.45,(view.clientWidth-16)/W))}apply();home()};
+tree.addEventListener("click",ev=>{const t=ev.target.closest("[data-tog]");if(!t)return;ev.stopPropagation();const id=t.dataset.tog;
+  anchored(id,()=>{if(E.has(id)){const drop=x=>{E.delete(x);(L[x]||[]).forEach(p=>p&&drop(p))};drop(id)}else E.add(id);render();apply()});
+  const nb=tree.querySelector(`[data-tog="${id}"]`);nb&&nb.focus()});
+const dlg=document.getElementById("dlg"),info=document.getElementById("info");
+document.getElementById("inf").onclick=()=>info.showModal();
+for(const d of [dlg,info]){d.addEventListener("click",ev=>{if(ev.target===d||ev.target.closest("[data-close]"))d.close()})}
+const IMG={
+D22:[["img/D22c.jpg","The Reynolds family's lines, enlarged"],["img/D22a.jpg","1880 census page, Bartlow Township, Henry County, Ohio, 17 June 1880"],["img/D22b.jpg","MyHeritage's reading of the household"]],
+D18:[["img/D18a.jpg","Charles J. Walton's death certificate, February 1945"],["img/D18b.jpg","MyHeritage's index of the certificate"]],
+D6:[["img/D6c.jpg","The Walton family's lines, enlarged"],["img/D6a.jpg","1950 census page, Southfield Township, Oakland County, Michigan"],["img/D6b.jpg","MyHeritage's reading of the household"]],
+D13:[["img/D13.jpg","Ohio obituary index entry for Sevilla L. Reynolds"]],
+D15:[["img/D15.jpg","Uncle Kevin's tree: Ralph Dewey Reynolds"]],
+D17:[["img/D17.jpg","Mom's tree: Joseph Leo Walton"]],
+D19:[["img/D19.jpg","Social Security Death Index: Marjorie W. Lee"]],
+D20:[["img/D20.jpg","Civil War soldiers index: Billings Walton"]],
+D21:[["img/D21.jpg","Ohio obituary index entry for George W. Reynolds"]],
+D23:[["img/D23.jpg","Another family's tree page for George Washington Reynolds"]],
+D53:[["img/FSm.jpg","Tolland town record card: Chloe Smith of Ashford married Jonathan Walton of Tolland, Feb. 22, 1796"],["img/FSm2.jpg","FamilySearch's index of the marriage"]],
+D54:[["img/FSj.jpg","FamilySearch birth record: Jarvis Walton, Tolland, 7 Oct 1797, parents Jonathan and Chloe"]],
+D67:[["img/D1870.jpg","Enfield deaths 1870: Lusina F. Walton, April 4, age 70y 11m 22d, born Tolland, parents Jonathan and Chloe"]],
+D65:[["img/C1810a.jpg","1810 census, Enfield, page 510: Jonathan Walton listed with the Shaker households"],["img/C1810b.jpg","Close-up: Jon. Terry, Nathan Tiffany, Jonathan (Jona) Walton, Daniel Wood, Asa Allen"]],
+D59:[["img/FSjt.jpg","FamilySearch: Jonathan Trumbell Walton born 26 March 1802, Tolland, son of Jonathan and Chloe"]]};
+const lb=document.getElementById("lb"),lbi=document.getElementById("lbi"),lbv=document.getElementById("lbv");let LBL=[],LBK=0,LBZ=1;
+function lbShow(){const [f,c]=LBL[LBK];lbi.src=f;document.getElementById("lbc").textContent=c+(LBL.length>1?` (${LBK+1} of ${LBL.length})`:"");LBZ=1;lbFit()}
+function lbFit(){const w=lbv.clientWidth;lbi.style.width=(w*LBZ)+"px"}
+function openLB(list,k){LBL=list;LBK=k;lb.showModal();lbShow();lbv.scrollTo(0,0)}
+document.getElementById("lbx").onclick=()=>lb.close();
+document.getElementById("lbz").onclick=()=>{LBZ=Math.min(5,LBZ*1.5);lbFit()};
+document.getElementById("lbo").onclick=()=>{LBZ=Math.max(1,LBZ/1.5);lbFit()};
+document.getElementById("lbp").onclick=()=>{LBK=(LBK-1+LBL.length)%LBL.length;lbShow()};
+document.getElementById("lbn").onclick=()=>{LBK=(LBK+1)%LBL.length;lbShow()};
+addEventListener("resize",()=>{if(lb.open)lbFit()});
+let CUR=[];
+function openPerson(id){const p=P[id],m=meta[id];
+  document.getElementById("dn").textContent=p.n;
+  document.getElementById("dr").textContent=[p.role||role(m.d,m.male),p.d].filter(Boolean).join(" · ");
+  const used=[];p.f.forEach(f=>f[3].forEach(k=>{if(IMG[k]&&!used.includes(k))used.push(k)}));
+  CUR=[];used.forEach(k=>IMG[k].forEach(x=>CUR.push(x)));
+  const gal=CUR.length?`<h3>Records to look at</h3><div class="gal">${CUR.map(([f,c],i)=>`<button data-img="${i}"><img src="${f}" alt="" loading="lazy"><span>${e(c)}</span></button>`).join("")}</div>`:"";
+  const src=k=>{const s=S[k];if(!s)return"";const lock=s[1]&&s[1].includes("myheritagelibraryedition");const v=IMG[k]?`<button class="vbtn" data-img="${CUR.findIndex(x=>x===IMG[k][0])}">View record</button>`:"";
+    return s[1]?`<span><a href="${s[1]}" target="_blank" rel="noopener">${e(s[0].replace(/ \(library login\)/,""))}</a>${lock?` <span class="lock">needs your library card login</span>`:""} ${v}</span>`:`<span>${e(s[0])} ${v}</span>`};
+  document.getElementById("db").innerHTML=gal+`<ul class="facts">${p.f.map(([t,v,r,s,n])=>`<li><span class="ty">${e(t)}</span>${e(v)}${chip(p.lg&&r==="family"?"legend":r)}${n?`<span class="nt">${e(n)}</span>`:""}${s.length?`<span class="src">${s.map(src).join("")}</span>`:""}</li>`).join("")}</ul>`;
+  dlg.showModal();dlg.querySelector(".db").scrollTop=0}
+document.getElementById("db").addEventListener("click",ev=>{const b=ev.target.closest("[data-img]");if(!b)return;openLB(CUR,+b.dataset.img)});
+tree.addEventListener("click",ev=>{if(ev.target.closest("[data-tog]"))return;const b=ev.target.closest("[data-id]");if(!b)return;openPerson(b.dataset.id)});
+// path to an ancestor, for "show in tree"
+function pathTo(t,id=RT,acc=[]){if(id===t)return acc;for(const p of (L[id]||[])){if(!p)continue;const r=pathTo(t,p,[...acc,id]);if(r)return r}return null}
+function showInTree(t){const pa=pathTo(t);if(!pa)return;pa.forEach(x=>E.add(x));render();apply();const b=POS[t];view.scrollTo({left:b.x*scale+sizer.offsetLeft-view.clientWidth/2,top:b.y*scale+sizer.offsetTop-view.clientHeight/2,behavior:"smooth"});
+  const el=tree.querySelector(`[data-id="${t}"]`);if(el){el.animate([{background:"color-mix(in oklab,var(--fam) 35%,transparent)"},{background:"transparent"}],{duration:2200})}}
+// farthest ancestor box
+{const yr=id=>{const m=(P[id].d||"").match(/\d{4}/);return m?+m[0]:9999};
+ const ids=Object.keys(meta).filter(id=>id!==RT&&!P[id].lg);
+ const pick=list=>list.sort((a,b)=>meta[b].d-meta[a].d||yr(a)-yr(b))[0];
+ const best=pick(ids.filter(id=>["confirmed","probable"].includes(P[id].rt)));
+ const lead=pick(ids.slice());const leg=Object.keys(P).find(id=>P[id].lg);
+ const far=document.getElementById("far");const m=meta[best];
+ far.innerHTML=`<h3><span>Farthest ancestor we know</span><button class="fx" data-min aria-expanded="true" aria-label="Minimize">−</button></h3><div class="fb"><div class="nm">${e(P[best].n)}</div><div>${e(P[best].d)} · ${e(role(m.d,m.male))} · ${m.d} generations back</div>
+ <div class="row"><button data-far="${best}">Details</button><button data-show="${best}">Show in tree</button></div>
+ ${lead&&lead!==best?`<div class="sub">Farthest lead, not yet proven: ${e(P[lead].n)} (${e(P[lead].d)}).</div>`:""}
+ ${leg?`<div class="sub">Plus a family legend reaching further back: <a href="#" data-far="${leg}">${e(P[leg].n)}</a>.</div>`:""}</div>`;
+ const setMin=v=>{far.classList.toggle("min",v);const b=far.querySelector("[data-min]");b.textContent=v?"+":"−";b.setAttribute("aria-expanded",String(!v));b.setAttribute("aria-label",v?"Expand":"Minimize");try{localStorage.setItem("farMin",v?"1":"0")}catch(_){}};
+ let m0=true;try{m0=localStorage.getItem("farMin")!=="0"}catch(_){}setMin(m0);
+ far.addEventListener("click",ev=>{if(ev.target.closest("[data-min]"))setMin(!far.classList.contains("min"))});
+ far.hidden=false;
+ far.addEventListener("click",ev=>{const a=ev.target.closest("[data-far]"),s=ev.target.closest("[data-show]");if(a){ev.preventDefault();openPerson(a.dataset.far)}if(s)showInTree(s.dataset.show)})}
+
+}
+</script>
+</body>
+</html>
