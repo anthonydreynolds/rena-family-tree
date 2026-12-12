@@ -103,6 +103,16 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 #lb .lbbar button{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #555;background:#222;color:#eee;font-size:20px;cursor:pointer}
 #lbv{overflow:auto;height:calc(100dvh - 64px);-webkit-overflow-scrolling:touch}
 #lbi{display:block;margin:0 auto;max-width:none}
+
+.ef label{display:block;font-size:12px;color:var(--mut,#666);margin:10px 0 3px}
+.ef input,.ef textarea,.ef select{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+.ef textarea{min-height:56px;resize:vertical}
+.ef .fr{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;display:grid;gap:6px}
+.ef .fr .top{display:flex;gap:6px}.ef .fr .top input{flex:1}.ef .fr .top select{width:auto}
+.ef .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ef .row button,.ef .fr button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.ef .row .pri{background:var(--fam,#2b6);color:#fff;border-color:transparent}
+.ef .msg{margin-top:10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -116,7 +126,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 </div>
 <div id="view"><div class="hint"><b>How to use this tree</b><ul><li>Tap the round <svg viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> arrow above a person to show their parents. Tap it again to hide them.</li><li>Tap a name to see dates, facts, sources and record photos.</li><li>⇕ shows every generation at once; ⌂ goes back to Rena; − and + zoom.</li><li>The dot by each name shows how sure we are. Tap i for the key.</li></ul></div><div id="far" hidden></div><div id="sizer"><div id="stage"><svg id="lines"></svg><div id="tree"></div></div></div></div>
 
-<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
+<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib" id="edb" hidden aria-label="Edit this person" title="Edit this person">✎</button><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
 
 <dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
 <dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db">
@@ -455,7 +465,7 @@ const role=(d,m)=>d===0?"Our daughter":"Rena's "+(d<4?ROLE[d][m?0:1].toLowerCase
 const meta={};
 (function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");
 const has=id=>!!(L[id]&&L[id].some(Boolean));
-const ALL=Object.keys(L).filter(has);
+let ALL=Object.keys(L).filter(has);
 let E=new Set([RT,"P0","S_AJS"]);
 const tree=document.getElementById("tree"),stage=document.getElementById("stage"),sizer=document.getElementById("sizer"),view=document.getElementById("view"),svg=document.getElementById("lines");
 let POS={},UPOS={},W=0,H=0;
@@ -551,7 +561,8 @@ document.getElementById("lbp").onclick=()=>{LBK=(LBK-1+LBL.length)%LBL.length;lb
 document.getElementById("lbn").onclick=()=>{LBK=(LBK+1)%LBL.length;lbShow()};
 addEventListener("resize",()=>{if(lb.open)lbFit()});
 let CUR=[];
-function openPerson(id){const p=P[id],m=meta[id];
+let CURID=null;
+function openPerson(id){CURID=id;EDID=null;const p=P[id],m=meta[id]||{d:0,male:true};
   document.getElementById("dn").textContent=p.n;
   document.getElementById("dr").textContent=[p.role||role(m.d,m.male),p.d].filter(Boolean).join(" · ");
   const used=[];p.f.forEach(f=>f[3].forEach(k=>{if(IMG[k]&&!used.includes(k))used.push(k)}));
@@ -583,6 +594,41 @@ function showInTree(t){const pa=pathTo(t);if(!pa)return;pa.forEach(x=>E.add(x));
  far.addEventListener("click",ev=>{if(ev.target.closest("[data-min]"))setMin(!far.classList.contains("min"))});
  far.hidden=false;
  far.addEventListener("click",ev=>{const a=ev.target.closest("[data-far]"),s=ev.target.closest("[data-show]");if(a){ev.preventDefault();openPerson(a.dataset.far)}if(s)showInTree(s.dataset.show)})}
+
+// ---- editing: Claude version only, saved to the artifact's database ----
+let DBX=null;const edb=document.getElementById("edb");let EDID=null;
+function remeta(){for(const k in meta)delete meta[k];(function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");ALL=Object.keys(L).filter(has)}
+function applyEdit(d){const id=d&&d.id;if(!id||typeof id!=="string")return;if(!P[id])P[id]={n:"",d:"",rt:"family",f:[]};const p=P[id];
+  for(const k of ["n","d"])if(typeof d[k]==="string")p[k]=d[k];if(R[d.rt])p.rt=d.rt;
+  if(Array.isArray(d.f))p.f=d.f.map(x=>{const r=[String(x.t||""),String(x.v||""),R[x.r]?x.r:"family",Array.isArray(x.s)?x.s.filter(k=>S[k]):[]];if(x.n)r.push(String(x.n));return r});
+  if(Array.isArray(d.par)){const ok=v=>typeof v==="string"&&v?v:null;L[id]=[ok(d.par[0]),ok(d.par[1])]}}
+const opt=(v)=>Object.keys(R).filter(k=>k!=="legend").map(k=>`<option value="${k}"${k===v?" selected":""}>${R[k]}</option>`).join("");
+function factRow(f){return `<div class="fr"><div class="top"><input data-k="t" placeholder="Label (e.g. Born)" value="${e(f[0]||"")}"><select data-k="r">${opt(f[2]||"family")}</select><button data-rm aria-label="Remove fact">✕</button></div><textarea data-k="v" placeholder="Details">${e(f[1]||"")}</textarea><input type="hidden" data-k="s" value="${e(JSON.stringify(f[3]||[]))}"><input type="hidden" data-k="n" value="${e(f[4]||"")}"></div>`}
+function openEdit(id){EDID=id;const p=P[id];const par=L[id]||[];const pn=i=>par[i]&&P[par[i]]?e(P[par[i]].n):"";
+  document.getElementById("db").innerHTML=`<div class="ef"><label>Name</label><input id="ef_n" value="${e(p.n)}"><label>Dates (e.g. 1855 – 1928)</label><input id="ef_d" value="${e(p.d||"")}"><label>How sure</label><select id="ef_rt">${opt(p.rt||"family")}</select>
+  <label>Facts</label><div id="ef_fs">${p.f.map(factRow).join("")}</div><div class="row"><button id="ef_add">+ Add a fact</button></div>
+  <label>Parents</label><div class="row">${[0,1].map(i=>par[i]&&P[par[i]]?`<span>${i?"Mother":"Father"}: ${pn(i)}</span>`:`<button data-addp="${i}">+ Add ${i?"mother":"father"}</button>`).join("")}</div>
+  <div class="row"><button class="pri" id="ef_save">Save</button><button id="ef_cancel">Cancel</button></div><div class="msg" id="ef_msg"></div></div>`;
+  document.getElementById("db").scrollTop=0}
+function readForm(){const f=[...document.querySelectorAll("#ef_fs .fr")].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value;let s=[];try{s=JSON.parse(g("s"))}catch(_){}const o={t:g("t").trim(),v:g("v").trim(),r:g("r"),s};if(g("n"))o.n=g("n");return o}).filter(o=>o.t||o.v);
+  return {n:document.getElementById("ef_n").value.trim(),d:document.getElementById("ef_d").value.trim(),rt:document.getElementById("ef_rt").value,f}}
+async function saveDoc(o){await DBX.doc("edits/"+o.id).set(o)}
+function msg(t){const m=document.getElementById("ef_msg");if(m)m.textContent=t}
+document.getElementById("db").addEventListener("click",async ev=>{if(!EDID)return;const t=ev.target;
+  if(t.closest("[data-rm]")){t.closest(".fr").remove();return}
+  if(t.id==="ef_add"){document.getElementById("ef_fs").insertAdjacentHTML("beforeend",factRow(["","","family",[]]));return}
+  if(t.id==="ef_cancel"){const id=EDID;EDID=null;openPerson(id);return}
+  const ap=t.closest("[data-addp]");
+  if(ap||t.id==="ef_save"){const id=EDID,o=Object.assign({id,par:(L[id]||[null,null]).slice(0,2),at:Date.now()},readForm());if(!o.n){msg("Please enter a name.");return}
+    if(o.par.length<2)o.par.length=2;o.par=o.par.map(v=>v||null);
+    let np=null;if(ap){const i=+ap.dataset.addp;const nm=prompt(`Name of ${P[id].n}'s ${i?"mother":"father"}:`);if(!nm||!nm.trim())return;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:[null,null],at:Date.now()};o.par[i]=np.id}
+    msg("Saving…");try{if(np)await saveDoc(np);await saveDoc(o);if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
+    catch(err){msg("Couldn't save. Only Anthony (the tree's owner) can save changes.")}}});
+edb.onclick=()=>{if(EDID){const id=EDID;EDID=null;openPerson(id)}else openEdit(CURID)};
+dlg.addEventListener("close",()=>{EDID=null});
+if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;edb.hidden=false;
+  let t=setTimeout(()=>{},10000);
+  db.collection("edits").onSnapshot(snap=>{clearTimeout(t);let n=0;for(const s of snap.docs){applyEdit(s.data());n++}if(n){remeta();render();apply()}},()=>clearTimeout(t))}).catch(()=>{})}
 
 }
 </script>
