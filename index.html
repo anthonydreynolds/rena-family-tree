@@ -150,6 +150,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 <dialog id="dlg"><div class="dh"><span class="av" id="dav" aria-hidden="true"></span><div style="flex:1;min-width:0"><h2 id="dn"></h2><span class="rl" id="dr"></span><button class="eb" id="edb" hidden>✎ Edit Information</button></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
 
 <dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
+<dialog id="ask"><form method="dialog" class="ef" style="padding:18px"><p id="askq" style="margin:0 0 8px;font-weight:600"></p><input id="aski" autocomplete="off"><div class="row"><button class="pri" value="ok">OK</button><button value="cancel" formnovalidate>Cancel</button></div></form></dialog>
 <dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db"><div id="chg" hidden><h3>Recent changes</h3><ul class="chg" id="chgl"></ul></div>
 <h3>Colors</h3>
 <div class="legend"><span style="--c:var(--dad)">Reynolds side</span><span style="--c:var(--mom)">Walton side</span><span style="--c:var(--sag)">Sager side (Angela)</span></div>
@@ -619,16 +620,28 @@ function showInTree(t){const pa=pathTo(t);if(!pa)return;pa.forEach(x=>E.add(x));
 
 
 function kidsOf(id){const a=Object.keys(L).filter(c=>P[c]&&(L[c]||[]).includes(id));for(const k of (P[id].k||[]))if(P[k]&&!a.includes(k))a.push(k);return a}
-function kidsHTML(id){const k=kidsOf(id);if(!k.length&&!DBX)return "";return `<h3>Children</h3><div class="kids">${k.map(c=>`<button data-open="${c}">${e(P[c].n)}${P[c].d?` <span class="dt">${e(P[c].d)}</span>`:""}</button>`).join("")}${DBX?`<button class="addk" data-addkid="${id}">+ Add child</button>`:""}</div>`}
+function kidsHTML(id){const k=kidsOf(id);if(!k.length&&!CAN)return "";return `<h3>Children</h3><div class="kids">${k.map(c=>`<button data-open="${c}">${e(P[c].n)}${P[c].d?` <span class="dt">${e(P[c].d)}</span>`:""}</button>`).join("")}${CAN?`<button class="addk" data-addkid="${id}">+ Add child</button>`:""}</div>`}
 
+
+function askText(q,def){return new Promise(res=>{const d=document.getElementById("ask"),i=document.getElementById("aski");document.getElementById("askq").textContent=q;i.value=def||"";d.returnValue="";
+  const done=()=>{d.removeEventListener("close",done);res(d.returnValue==="ok"?i.value.trim():null)};d.addEventListener("close",done);d.showModal();setTimeout(()=>i.focus(),50)})}
 function WHO(){try{return localStorage.getItem("who")||""}catch(_){return ""}}
-function askWho(force){let w=WHO();if(w&&!force)return w;w=(prompt("Who's editing? Type your first name, so the tree can show who changed what.",w)||"").trim().slice(0,40);if(w){try{localStorage.setItem("who",w)}catch(_){}}return w||WHO()}
+async function askWho(force){let w=WHO();if(w&&!force)return w;w=((await askText("Who's editing? Type your first name, so the tree can show who changed what.",w))||"").slice(0,40);if(w){try{localStorage.setItem("who",w)}catch(_){}}return w||WHO()}
 function logChange(o,what){if(!DBX)return Promise.resolve();const k=Date.now().toString(36)+Math.random().toString(36).slice(2,6);return DBX.doc("log/"+k).set({at:Date.now(),by:WHO()||"Someone",id:o.id,n:o.n,what})}
 
 function toDoc(id){const p=P[id];return {id,n:p.n,d:p.d||"",rt:p.rt||"family",f:p.f.map(x=>{const o={t:x[0],v:x[1],r:x[2],s:x[3]||[]};if(x[4])o.n=x[4];return o}),par:(L[id]||[null,null]).slice(0,2).map(v=>v||null),kids:(P[id].k||[]).slice(),at:Date.now(),by:WHO()}}
-async function addChild(id){if(!DBX)return;if(!askWho())return;const nm=prompt(`Name of ${P[id].n}'s child:`);if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;
+async function addChild(id){if(!CAN)return;if(!(await askWho()))return;const nm=(await askText(`Name of ${P[id].n}'s child:`));if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;
   const np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now(),by:WHO()};const o=toDoc(id);o.kids=o.kids.concat(np.id);
-  try{await saveDoc(np);await saveDoc(o);await logChange(o,`added child ${np.n}`).catch(()=>{});applyEdit(np);applyEdit(o);remeta();openPerson(id)}catch(err){alert("Couldn't save. Only people with edit access can add to the tree.")}}
+  try{await commit([np,o],`added child ${np.n}`);applyEdit(np);applyEdit(o);remeta();openPerson(id)}catch(err){(document.getElementById("db").insertAdjacentHTML("beforeend",`<p class="nt">Couldn't save. Only people with edit access can change the tree.</p>`))}}
+
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxVL0fgqc6QHrabL6SZ_aQrykNF-W4ShBC_1OH6tyNEyiFBdhx_upF6bYdE6HpPRIzKVg/exec";let CAN=false;
+async function commit(docs,what){if(DBX){for(const d of docs)await DBX.doc("edits/"+d.id).set(d);await logChange(docs[docs.length-1],what).catch(()=>{});return}
+  if(!SHEET_URL||SHEET_URL.startsWith("__"))throw new Error("no store");
+  await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({by:WHO(),what,docs})});
+  LOGROWS.unshift({at:Date.now(),by:WHO(),what,n:docs[docs.length-1].n});showLog()}
+let LOGROWS=[];
+function showLog(){const l=document.getElementById("chgl");l.replaceChildren();for(const x of LOGROWS.slice(0,30)){const li=document.createElement("li");li.textContent=`${new Date(x.at).toLocaleDateString()} · ${x.by||"Someone"} ${x.what||"edited"} ${x.n||""}`;l.append(li)}document.getElementById("chg").hidden=!LOGROWS.length}
+function enableEdit(){CAN=true;edb.hidden=false;if(dlg.open&&CURID&&!EDID)openPerson(CURID)}
 // ---- editing: Claude version only, saved to the artifact's database ----
 let DBX=null;const edb=document.getElementById("edb");let EDID=null;
 function remeta(){for(const k in meta)delete meta[k];(function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");ALL=Object.keys(L).filter(has)}
@@ -651,21 +664,26 @@ function readForm(){const f=[...document.querySelectorAll("#ef_fs .fr")].map(r=>
 async function saveDoc(o){await DBX.doc("edits/"+o.id).set(o)}
 function msg(t){const m=document.getElementById("ef_msg");if(m)m.textContent=t}
 document.getElementById("db").addEventListener("click",async ev=>{if(!EDID)return;const t=ev.target;
-  if(t.id==="ef_who"){ev.preventDefault();askWho(true);const b=t.parentElement.querySelector("b");if(b)b.textContent=WHO()||"(not set)";return}
+  if(t.id==="ef_who"){ev.preventDefault();await askWho(true);const b=t.parentElement.querySelector("b");if(b)b.textContent=WHO()||"(not set)";return}
   if(t.closest("[data-rm]")){t.closest(".fr").remove();return}
   if(t.id==="ef_add"){document.getElementById("ef_fs").insertAdjacentHTML("beforeend",factRow(["","","family",[]]));return}
   if(t.id==="ef_cancel"){const id=EDID;EDID=null;openPerson(id);return}
   const ap=t.closest("[data-addp]"),ak=t.closest("[data-addk]");
-  if(ap||ak||t.id==="ef_save"){if(!askWho())return;const id=EDID,o=Object.assign({id,par:(L[id]||[null,null]).slice(0,2),kids:(P[id].k||[]).slice(),at:Date.now(),by:WHO()},readForm());if(!o.n){msg("Please enter a name.");return}
+  if(ap||ak||t.id==="ef_save"){if(!(await askWho()))return;const id=EDID,o=Object.assign({id,par:(L[id]||[null,null]).slice(0,2),kids:(P[id].k||[]).slice(),at:Date.now(),by:WHO()},readForm());if(!o.n){msg("Please enter a name.");return}
     if(o.par.length<2)o.par.length=2;o.par=o.par.map(v=>v||null);
-    let np=null;if(ap){const i=+ap.dataset.addp;const nm=prompt(`Name of ${P[id].n}'s ${i?"mother":"father"}:`);if(!nm||!nm.trim())return;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:[null,null],at:Date.now(),by:WHO()};o.par[i]=np.id}
-    if(ak){const nm=prompt(`Name of ${P[id].n}'s child:`);if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now(),by:WHO()};o.kids=(P[id].k||[]).concat(np.id)}
-    msg("Saving…");try{if(np)await saveDoc(np);await saveDoc(o);await logChange(o,ap?`added ${ap.dataset.addp==="1"?"mother":"father"} ${np.n}`:ak?`added child ${np.n}`:"edited").catch(()=>{});if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
-    catch(err){msg("Couldn't save. Only Anthony (the tree's owner) can save changes.")}}});
+    let np=null;if(ap){const i=+ap.dataset.addp;const nm=(await askText(`Name of ${P[id].n}'s ${i?"mother":"father"}:`));if(!nm||!nm.trim())return;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:[null,null],at:Date.now(),by:WHO()};o.par[i]=np.id}
+    if(ak){const nm=(await askText(`Name of ${P[id].n}'s child:`));if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now(),by:WHO()};o.kids=(P[id].k||[]).concat(np.id)}
+    msg("Saving…");try{await commit(np?[np,o]:[o],ap?`added ${ap.dataset.addp==="1"?"mother":"father"} ${np.n}`:ak?`added child ${np.n}`:"edited");if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
+    catch(err){msg("Couldn't save. Check your internet connection and try again.")}}});
 edb.onclick=()=>{if(EDID){const id=EDID;EDID=null;openPerson(id)}else openEdit(CURID)};
 new MutationObserver(()=>{edb.textContent=EDID?"✕ Stop editing":"✎ Edit Information"}).observe(document.getElementById("db"),{childList:true});
 dlg.addEventListener("close",()=>{EDID=null});
-if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;edb.hidden=false;if(dlg.open&&CURID&&!EDID)openPerson(CURID);
+
+function loadSheet(){if(!SHEET_URL||SHEET_URL.startsWith("__"))return;fetch(SHEET_URL+"?t="+Date.now()).then(r=>r.json()).then(j=>{const rows=(j&&j.rows||[]).slice().sort((a,b)=>a.at-b.at);let n=0;
+  for(const r of rows){try{const d=JSON.parse(r.json);d.by=r.by;d.at=r.at;applyEdit(d);n++}catch(_){}}
+  LOGROWS=rows.slice().reverse();showLog();if(n){remeta();render();apply()}enableEdit()}).catch(()=>{enableEdit()})}
+if(!(window.claude&&typeof claude.use==="function"))loadSheet();
+if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;enableEdit();
   let t=setTimeout(()=>{},10000);
   try{db.collection("log").orderBy("at","desc").limit(30).onSnapshot(sn=>{const l=document.getElementById("chgl");l.replaceChildren();for(const d of sn.docs){const x=d.data();const li=document.createElement("li");li.textContent=`${new Date(x.at).toLocaleDateString()} · ${x.by||"Someone"} ${x.what||"edited"} ${x.n||""}`;l.append(li)}document.getElementById("chg").hidden=!sn.docs.length},()=>{})}catch(_){}
   db.collection("edits").onSnapshot(snap=>{clearTimeout(t);let n=0;for(const s of snap.docs){applyEdit(s.data());n++}if(n){remeta();render();apply()}},()=>clearTimeout(t))}).catch(()=>{})}
