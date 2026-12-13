@@ -644,7 +644,11 @@ async function addChild(id){if(!CAN)return;if(!(await askWho()))return;const nm=
   try{await commit([np,o],`added child ${np.n}`);applyEdit(np);applyEdit(o);remeta();render();apply();openPerson(np.id);openEdit(np.id,"Child added. Check the parents here; change the father or mother if needed, then Save.")}catch(err){(document.getElementById("db").insertAdjacentHTML("beforeend",`<p class="nt">Couldn't save. Only people with edit access can change the tree.</p>`))}}
 
 const SHEET_URL="https://script.google.com/macros/s/AKfycbxVL0fgqc6QHrabL6SZ_aQrykNF-W4ShBC_1OH6tyNEyiFBdhx_upF6bYdE6HpPRIzKVg/exec";let CAN=false;
+const BUILD="1797122687";
+function alertBox(m){const d=document.createElement("dialog");d.innerHTML=`<form method="dialog" class="ef" style="padding:18px;max-width:380px"><p style="margin:0 0 10px">${e(m)}</p><div class="row"><button class="pri" value="r" onclick="location.reload()">Reload now</button><button value="c">Close</button></div></form>`;document.body.appendChild(d);d.showModal()}
+async function stale(){if(!/github\.io$/.test(location.hostname))return false;try{const h=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.text());const m=h.match(/const BUILD="(\d+)"/);return !!(m&&m[1]!==BUILD)}catch(_){return false}}
 async function commit(docs,what){if(DBX){for(const d of docs)await DBX.doc("edits/"+d.id).set(d);await logChange(docs[docs.length-1],what).catch(()=>{});return}
+  if(docs[0]&&docs[0].id!=="INBOX"&&await stale()){alertBox("The tree was updated since you opened this page. Reload the page, then make your change again so nothing newer gets overwritten.");throw new Error("stale")}
   if(!SHEET_URL||SHEET_URL.startsWith("__"))throw new Error("no store");
   await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({by:WHO(),what,docs})});
   LOGROWS.unshift({at:Date.now(),by:WHO(),what,n:docs[docs.length-1].n});showLog()}
