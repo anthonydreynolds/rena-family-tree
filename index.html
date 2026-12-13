@@ -115,6 +115,23 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .ef .msg{margin-top:10px;font-size:13px}
 .kids{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.kids button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left}.kids .dt{display:block;font-size:12px;opacity:.7}
 .chg{padding-left:18px;font-size:14px}.chg li{margin:4px 0}
+
+/* card refresh */
+.unit{background:transparent;border:0;box-shadow:none;gap:6px}
+.unit.me{border:0}
+.per{background:linear-gradient(color-mix(in oklab,var(--c) 13%,var(--card)) 0 22px,var(--card) 22px);border:1.5px solid color-mix(in oklab,var(--c) 40%,var(--line));border-radius:12px!important;box-shadow:0 2px 6px var(--shadow);padding:26px 8px 6px;justify-content:center;gap:1px}
+.per+.per{border-left:1.5px solid color-mix(in oklab,var(--c) 40%,var(--line))}
+.per::before{display:none}
+.per:hover{background:linear-gradient(color-mix(in oklab,var(--c) 20%,var(--card)) 0 22px,color-mix(in oklab,var(--c) 5%,var(--card)) 22px);border-color:var(--c)}
+.per .nm{font-size:13.5px;letter-spacing:.1px}
+.per .dt{display:block;margin-top:4px;color:color-mix(in oklab,var(--c) 65%,var(--ink));font-size:11.5px;font-weight:600}
+.per .rl2{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin-bottom:2px}
+.unit.me .per{border-width:2px;border-color:var(--me)}
+.dot{top:8px;right:8px;width:9px;height:9px}
+/* person dialog header */
+.dh .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;background:var(--c,var(--me))}
+#dlg .dh{border-top:5px solid var(--c,var(--me))}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -128,7 +145,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 </div>
 <div id="view"><div class="hint"><b>How to use this tree</b><ul><li>Tap the round <svg viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> arrow above a person to show their parents. Tap it again to hide them.</li><li>Tap a name to see dates, facts, sources and record photos.</li><li>⇕ shows every generation at once; ⌂ goes back to Rena; − and + zoom.</li><li>The dot by each name shows how sure we are. Tap i for the key.</li></ul></div><div id="far" hidden></div><div id="sizer"><div id="stage"><svg id="lines"></svg><div id="tree"></div></div></div></div>
 
-<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib" id="edb" hidden aria-label="Edit this person" title="Edit this person">✎</button><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
+<dialog id="dlg"><div class="dh"><span class="av" id="dav" aria-hidden="true"></span><div style="flex:1;min-width:0"><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib" id="edb" hidden aria-label="Edit this person" title="Edit this person">✎</button><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
 
 <dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
 <dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db"><div id="chg" hidden><h3>Recent changes</h3><ul class="chg" id="chgl"></ul></div>
@@ -565,6 +582,7 @@ addEventListener("resize",()=>{if(lb.open)lbFit()});
 let CUR=[];
 let CURID=null;
 function openPerson(id){CURID=id;EDID=null;const p=P[id],m=meta[id]||{d:0,male:true};
+  {const parts=(p.n||"?").replace(/['"]/g,"").split(/\s+/).filter(w=>/^[A-ZÀ-ÿŽŠČ]/.test(w));document.getElementById("dav").textContent=((parts[0]||"?")[0]+(parts.length>1?parts[parts.length-1][0]:"")).toUpperCase();const sd=meta[id]?(meta[id].d?meta[id].side:"me"):"me";dlg.style.setProperty("--c",`var(--${sd})`)}
   document.getElementById("dn").textContent=p.n;
   const pr=(L[id]||[]).filter(x=>x&&P[x]).map(x=>P[x].n);document.getElementById("dr").textContent=[p.role||(meta[id]?role(m.d,m.male):(pr.length?"Child of "+pr.join(" and "):"")),p.d].filter(Boolean).join(" · ");
   const used=[];p.f.forEach(f=>f[3].forEach(k=>{if(IMG[k]&&!used.includes(k))used.push(k)}));
