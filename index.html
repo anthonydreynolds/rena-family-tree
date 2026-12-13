@@ -132,6 +132,8 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .dh .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;background:var(--c,var(--me))}
 #dlg .dh{border-top:5px solid var(--c,var(--me))}
 [hidden]{display:none!important}
+.eb{display:block;margin-top:10px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.kids .addk{border-style:dashed}
 </style>
 </head>
 <body>
@@ -145,7 +147,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 </div>
 <div id="view"><div class="hint"><b>How to use this tree</b><ul><li>Tap the round <svg viewBox="0 0 14 14"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg> arrow above a person to show their parents. Tap it again to hide them.</li><li>Tap a name to see dates, facts, sources and record photos.</li><li>⇕ shows every generation at once; ⌂ goes back to Rena; − and + zoom.</li><li>The dot by each name shows how sure we are. Tap i for the key.</li></ul></div><div id="far" hidden></div><div id="sizer"><div id="stage"><svg id="lines"></svg><div id="tree"></div></div></div></div>
 
-<dialog id="dlg"><div class="dh"><span class="av" id="dav" aria-hidden="true"></span><div style="flex:1;min-width:0"><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib" id="edb" hidden aria-label="Edit this person" title="Edit this person">✎</button><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
+<dialog id="dlg"><div class="dh"><span class="av" id="dav" aria-hidden="true"></span><div style="flex:1;min-width:0"><h2 id="dn"></h2><span class="rl" id="dr"></span><button class="eb" id="edb" hidden>✎ Edit Information</button></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
 
 <dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
 <dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db"><div id="chg" hidden><h3>Recent changes</h3><ul class="chg" id="chgl"></ul></div>
@@ -592,7 +594,7 @@ function openPerson(id){CURID=id;EDID=null;const p=P[id],m=meta[id]||{d:0,male:t
     return s[1]?`<span><a href="${s[1]}" target="_blank" rel="noopener">${e(s[0].replace(/ \(library login\)/,""))}</a>${lock?` <span class="lock">needs your library card login</span>`:""} ${v}</span>`:`<span>${e(s[0])} ${v}</span>`};
   document.getElementById("db").innerHTML=gal+`<ul class="facts">${p.f.map(([t,v,r,s,n])=>`<li><span class="ty">${e(t)}</span>${e(v)}${chip(p.lg&&r==="family"?"legend":r)}${n?`<span class="nt">${e(n)}</span>`:""}${s.length?`<span class="src">${s.map(src).join("")}</span>`:""}</li>`).join("")}</ul>`+kidsHTML(id)+(p.by?`<p class="nt">Last changed by ${e(p.by)}${p.at?", "+new Date(p.at).toLocaleDateString():""}</p>`:"");
   dlg.showModal();dlg.querySelector(".db").scrollTop=0}
-document.getElementById("db").addEventListener("click",ev=>{const o=ev.target.closest("[data-open]");if(o&&!EDID){openPerson(o.dataset.open);return}const b=ev.target.closest("[data-img]");if(!b)return;openLB(CUR,+b.dataset.img)});
+document.getElementById("db").addEventListener("click",ev=>{const ak=ev.target.closest("[data-addkid]");if(ak&&!EDID){addChild(ak.dataset.addkid);return}const o=ev.target.closest("[data-open]");if(o&&!EDID){openPerson(o.dataset.open);return}const b=ev.target.closest("[data-img]");if(!b)return;openLB(CUR,+b.dataset.img)});
 tree.addEventListener("click",ev=>{if(ev.target.closest("[data-tog]"))return;const b=ev.target.closest("[data-id]");if(!b)return;openPerson(b.dataset.id)});
 // path to an ancestor, for "show in tree"
 function pathTo(t,id=RT,acc=[]){if(id===t)return acc;for(const p of (L[id]||[])){if(!p)continue;const r=pathTo(t,p,[...acc,id]);if(r)return r}return null}
@@ -617,11 +619,16 @@ function showInTree(t){const pa=pathTo(t);if(!pa)return;pa.forEach(x=>E.add(x));
 
 
 function kidsOf(id){const a=Object.keys(L).filter(c=>P[c]&&(L[c]||[]).includes(id));for(const k of (P[id].k||[]))if(P[k]&&!a.includes(k))a.push(k);return a}
-function kidsHTML(id){const k=kidsOf(id);return k.length?`<h3>Children</h3><div class="kids">${k.map(c=>`<button data-open="${c}">${e(P[c].n)}${P[c].d?` <span class="dt">${e(P[c].d)}</span>`:""}</button>`).join("")}</div>`:""}
+function kidsHTML(id){const k=kidsOf(id);if(!k.length&&!DBX)return "";return `<h3>Children</h3><div class="kids">${k.map(c=>`<button data-open="${c}">${e(P[c].n)}${P[c].d?` <span class="dt">${e(P[c].d)}</span>`:""}</button>`).join("")}${DBX?`<button class="addk" data-addkid="${id}">+ Add child</button>`:""}</div>`}
 
 function WHO(){try{return localStorage.getItem("who")||""}catch(_){return ""}}
 function askWho(force){let w=WHO();if(w&&!force)return w;w=(prompt("Who's editing? Type your first name, so the tree can show who changed what.",w)||"").trim().slice(0,40);if(w){try{localStorage.setItem("who",w)}catch(_){}}return w||WHO()}
 function logChange(o,what){if(!DBX)return Promise.resolve();const k=Date.now().toString(36)+Math.random().toString(36).slice(2,6);return DBX.doc("log/"+k).set({at:Date.now(),by:WHO()||"Someone",id:o.id,n:o.n,what})}
+
+function toDoc(id){const p=P[id];return {id,n:p.n,d:p.d||"",rt:p.rt||"family",f:p.f.map(x=>{const o={t:x[0],v:x[1],r:x[2],s:x[3]||[]};if(x[4])o.n=x[4];return o}),par:(L[id]||[null,null]).slice(0,2).map(v=>v||null),kids:(P[id].k||[]).slice(),at:Date.now(),by:WHO()}}
+async function addChild(id){if(!DBX)return;if(!askWho())return;const nm=prompt(`Name of ${P[id].n}'s child:`);if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;
+  const np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now(),by:WHO()};const o=toDoc(id);o.kids=o.kids.concat(np.id);
+  try{await saveDoc(np);await saveDoc(o);await logChange(o,`added child ${np.n}`).catch(()=>{});applyEdit(np);applyEdit(o);remeta();openPerson(id)}catch(err){alert("Couldn't save. Only people with edit access can add to the tree.")}}
 // ---- editing: Claude version only, saved to the artifact's database ----
 let DBX=null;const edb=document.getElementById("edb");let EDID=null;
 function remeta(){for(const k in meta)delete meta[k];(function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");ALL=Object.keys(L).filter(has)}
@@ -656,8 +663,9 @@ document.getElementById("db").addEventListener("click",async ev=>{if(!EDID)retur
     msg("Saving…");try{if(np)await saveDoc(np);await saveDoc(o);await logChange(o,ap?`added ${ap.dataset.addp==="1"?"mother":"father"} ${np.n}`:ak?`added child ${np.n}`:"edited").catch(()=>{});if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
     catch(err){msg("Couldn't save. Only Anthony (the tree's owner) can save changes.")}}});
 edb.onclick=()=>{if(EDID){const id=EDID;EDID=null;openPerson(id)}else openEdit(CURID)};
+new MutationObserver(()=>{edb.textContent=EDID?"✕ Stop editing":"✎ Edit Information"}).observe(document.getElementById("db"),{childList:true});
 dlg.addEventListener("close",()=>{EDID=null});
-if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;edb.hidden=false;
+if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;edb.hidden=false;if(dlg.open&&CURID&&!EDID)openPerson(CURID);
   let t=setTimeout(()=>{},10000);
   try{db.collection("log").orderBy("at","desc").limit(30).onSnapshot(sn=>{const l=document.getElementById("chgl");l.replaceChildren();for(const d of sn.docs){const x=d.data();const li=document.createElement("li");li.textContent=`${new Date(x.at).toLocaleDateString()} · ${x.by||"Someone"} ${x.what||"edited"} ${x.n||""}`;l.append(li)}document.getElementById("chg").hidden=!sn.docs.length},()=>{})}catch(_){}
   db.collection("edits").onSnapshot(snap=>{clearTimeout(t);let n=0;for(const s of snap.docs){applyEdit(s.data());n++}if(n){remeta();render();apply()}},()=>clearTimeout(t))}).catch(()=>{})}
