@@ -114,6 +114,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 .ef .row .pri{background:var(--fam,#2b6);color:#fff;border-color:transparent}
 .ef .msg{margin-top:10px;font-size:13px}
 .kids{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.kids button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left}.kids .dt{display:block;font-size:12px;opacity:.7}
+.chg{padding-left:18px;font-size:14px}.chg li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -130,7 +131,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 <dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><span class="rl" id="dr"></span></div><button class="ib" id="edb" hidden aria-label="Edit this person" title="Edit this person">✎</button><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db" id="db"></div></dialog>
 
 <dialog id="lb" aria-label="Record viewer"><div class="lbbar"><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><p id="lbc"></p><button id="lbo" aria-label="Zoom out">−</button><button id="lbz" aria-label="Zoom in">+</button><button id="lbx" aria-label="Close">✕</button></div><div id="lbv"><img id="lbi" alt=""></div></dialog>
-<dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db">
+<dialog id="info"><div class="dh"><div><h2>About this tree</h2><span class="rl">Tap anyone in the tree to see their details.</span></div><button class="ib x" data-close aria-label="Close">✕</button></div><div class="db"><div id="chg" hidden><h3>Recent changes</h3><ul class="chg" id="chgl"></ul></div>
 <h3>Colors</h3>
 <div class="legend"><span style="--c:var(--dad)">Reynolds side</span><span style="--c:var(--mom)">Walton side</span><span style="--c:var(--sag)">Sager side (Angela)</span></div>
 <h3>How sure each fact is</h3>
@@ -571,7 +572,7 @@ function openPerson(id){CURID=id;EDID=null;const p=P[id],m=meta[id]||{d:0,male:t
   const gal=CUR.length?`<h3>Records to look at</h3><div class="gal">${CUR.map(([f,c],i)=>`<button data-img="${i}"><img src="${f}" alt="" loading="lazy"><span>${e(c)}</span></button>`).join("")}</div>`:"";
   const src=k=>{const s=S[k];if(!s)return"";const lock=s[1]&&s[1].includes("myheritagelibraryedition");const v=IMG[k]?`<button class="vbtn" data-img="${CUR.findIndex(x=>x===IMG[k][0])}">View record</button>`:"";
     return s[1]?`<span><a href="${s[1]}" target="_blank" rel="noopener">${e(s[0].replace(/ \(library login\)/,""))}</a>${lock?` <span class="lock">needs your library card login</span>`:""} ${v}</span>`:`<span>${e(s[0])} ${v}</span>`};
-  document.getElementById("db").innerHTML=gal+`<ul class="facts">${p.f.map(([t,v,r,s,n])=>`<li><span class="ty">${e(t)}</span>${e(v)}${chip(p.lg&&r==="family"?"legend":r)}${n?`<span class="nt">${e(n)}</span>`:""}${s.length?`<span class="src">${s.map(src).join("")}</span>`:""}</li>`).join("")}</ul>`+kidsHTML(id);
+  document.getElementById("db").innerHTML=gal+`<ul class="facts">${p.f.map(([t,v,r,s,n])=>`<li><span class="ty">${e(t)}</span>${e(v)}${chip(p.lg&&r==="family"?"legend":r)}${n?`<span class="nt">${e(n)}</span>`:""}${s.length?`<span class="src">${s.map(src).join("")}</span>`:""}</li>`).join("")}</ul>`+kidsHTML(id)+(p.by?`<p class="nt">Last changed by ${e(p.by)}${p.at?", "+new Date(p.at).toLocaleDateString():""}</p>`:"");
   dlg.showModal();dlg.querySelector(".db").scrollTop=0}
 document.getElementById("db").addEventListener("click",ev=>{const o=ev.target.closest("[data-open]");if(o&&!EDID){openPerson(o.dataset.open);return}const b=ev.target.closest("[data-img]");if(!b)return;openLB(CUR,+b.dataset.img)});
 tree.addEventListener("click",ev=>{if(ev.target.closest("[data-tog]"))return;const b=ev.target.closest("[data-id]");if(!b)return;openPerson(b.dataset.id)});
@@ -599,6 +600,10 @@ function showInTree(t){const pa=pathTo(t);if(!pa)return;pa.forEach(x=>E.add(x));
 
 function kidsOf(id){const a=Object.keys(L).filter(c=>P[c]&&(L[c]||[]).includes(id));for(const k of (P[id].k||[]))if(P[k]&&!a.includes(k))a.push(k);return a}
 function kidsHTML(id){const k=kidsOf(id);return k.length?`<h3>Children</h3><div class="kids">${k.map(c=>`<button data-open="${c}">${e(P[c].n)}${P[c].d?` <span class="dt">${e(P[c].d)}</span>`:""}</button>`).join("")}</div>`:""}
+
+function WHO(){try{return localStorage.getItem("who")||""}catch(_){return ""}}
+function askWho(force){let w=WHO();if(w&&!force)return w;w=(prompt("Who's editing? Type your first name, so the tree can show who changed what.",w)||"").trim().slice(0,40);if(w){try{localStorage.setItem("who",w)}catch(_){}}return w||WHO()}
+function logChange(o,what){if(!DBX)return Promise.resolve();const k=Date.now().toString(36)+Math.random().toString(36).slice(2,6);return DBX.doc("log/"+k).set({at:Date.now(),by:WHO()||"Someone",id:o.id,n:o.n,what})}
 // ---- editing: Claude version only, saved to the artifact's database ----
 let DBX=null;const edb=document.getElementById("edb");let EDID=null;
 function remeta(){for(const k in meta)delete meta[k];(function walk(id,d,male,side){meta[id]={d,male,side};(L[id]||[]).forEach((p,i)=>p&&walk(p,d+1,i===0,id===RT?(i===0?"me":"sag"):id==="P0"?(i===0?"dad":"mom"):side))})(RT,0,false,"me");ALL=Object.keys(L).filter(has)}
@@ -606,11 +611,11 @@ function applyEdit(d){const id=d&&d.id;if(!id||typeof id!=="string")return;if(!P
   for(const k of ["n","d"])if(typeof d[k]==="string")p[k]=d[k];if(R[d.rt])p.rt=d.rt;
   if(Array.isArray(d.f))p.f=d.f.map(x=>{const r=[String(x.t||""),String(x.v||""),R[x.r]?x.r:"family",Array.isArray(x.s)?x.s.filter(k=>S[k]):[]];if(x.n)r.push(String(x.n));return r});
   if(Array.isArray(d.par)){const ok=v=>typeof v==="string"&&v?v:null;L[id]=[ok(d.par[0]),ok(d.par[1])]}
-  if(Array.isArray(d.kids))p.k=d.kids.filter(v=>typeof v==="string"&&v)}
+  if(Array.isArray(d.kids))p.k=d.kids.filter(v=>typeof v==="string"&&v);if(typeof d.by==="string")p.by=d.by;if(typeof d.at==="number")p.at=d.at}
 const opt=(v)=>Object.keys(R).filter(k=>k!=="legend").map(k=>`<option value="${k}"${k===v?" selected":""}>${R[k]}</option>`).join("");
 function factRow(f){return `<div class="fr"><div class="top"><input data-k="t" placeholder="Label (e.g. Born)" value="${e(f[0]||"")}"><select data-k="r">${opt(f[2]||"family")}</select><button data-rm aria-label="Remove fact">✕</button></div><textarea data-k="v" placeholder="Details">${e(f[1]||"")}</textarea><input type="hidden" data-k="s" value="${e(JSON.stringify(f[3]||[]))}"><input type="hidden" data-k="n" value="${e(f[4]||"")}"></div>`}
 function openEdit(id){EDID=id;const p=P[id];const par=L[id]||[];const pn=i=>par[i]&&P[par[i]]?e(P[par[i]].n):"";
-  document.getElementById("db").innerHTML=`<div class="ef"><label>Name</label><input id="ef_n" value="${e(p.n)}"><label>Dates (e.g. 1855 – 1928)</label><input id="ef_d" value="${e(p.d||"")}"><label>How sure</label><select id="ef_rt">${opt(p.rt||"family")}</select>
+  document.getElementById("db").innerHTML=`<div class="ef"><p class="nt">Editing as <b>${e(WHO()||"(not set)")}</b> · <a href="#" id="ef_who">change</a></p><label>Name</label><input id="ef_n" value="${e(p.n)}"><label>Dates (e.g. 1855 – 1928)</label><input id="ef_d" value="${e(p.d||"")}"><label>How sure</label><select id="ef_rt">${opt(p.rt||"family")}</select>
   <label>Facts</label><div id="ef_fs">${p.f.map(factRow).join("")}</div><div class="row"><button id="ef_add">+ Add a fact</button></div>
   <label>Parents</label><div class="row">${[0,1].map(i=>par[i]&&P[par[i]]?`<span>${i?"Mother":"Father"}: ${pn(i)}</span>`:`<button data-addp="${i}">+ Add ${i?"mother":"father"}</button>`).join("")}</div>
   <label>Children</label><div class="row">${kidsOf(id).map(c=>`<span>${e(P[c].n)}</span>`).join(" · ")}<button data-addk>+ Add child</button></div>
@@ -621,20 +626,22 @@ function readForm(){const f=[...document.querySelectorAll("#ef_fs .fr")].map(r=>
 async function saveDoc(o){await DBX.doc("edits/"+o.id).set(o)}
 function msg(t){const m=document.getElementById("ef_msg");if(m)m.textContent=t}
 document.getElementById("db").addEventListener("click",async ev=>{if(!EDID)return;const t=ev.target;
+  if(t.id==="ef_who"){ev.preventDefault();askWho(true);const b=t.parentElement.querySelector("b");if(b)b.textContent=WHO()||"(not set)";return}
   if(t.closest("[data-rm]")){t.closest(".fr").remove();return}
   if(t.id==="ef_add"){document.getElementById("ef_fs").insertAdjacentHTML("beforeend",factRow(["","","family",[]]));return}
   if(t.id==="ef_cancel"){const id=EDID;EDID=null;openPerson(id);return}
   const ap=t.closest("[data-addp]"),ak=t.closest("[data-addk]");
-  if(ap||ak||t.id==="ef_save"){const id=EDID,o=Object.assign({id,par:(L[id]||[null,null]).slice(0,2),kids:(P[id].k||[]).slice(),at:Date.now()},readForm());if(!o.n){msg("Please enter a name.");return}
+  if(ap||ak||t.id==="ef_save"){if(!askWho())return;const id=EDID,o=Object.assign({id,par:(L[id]||[null,null]).slice(0,2),kids:(P[id].k||[]).slice(),at:Date.now(),by:WHO()},readForm());if(!o.n){msg("Please enter a name.");return}
     if(o.par.length<2)o.par.length=2;o.par=o.par.map(v=>v||null);
-    let np=null;if(ap){const i=+ap.dataset.addp;const nm=prompt(`Name of ${P[id].n}'s ${i?"mother":"father"}:`);if(!nm||!nm.trim())return;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:[null,null],at:Date.now()};o.par[i]=np.id}
-    if(ak){const nm=prompt(`Name of ${P[id].n}'s child:`);if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now()};o.kids=(P[id].k||[]).concat(np.id)}
-    msg("Saving…");try{if(np)await saveDoc(np);await saveDoc(o);if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
+    let np=null;if(ap){const i=+ap.dataset.addp;const nm=prompt(`Name of ${P[id].n}'s ${i?"mother":"father"}:`);if(!nm||!nm.trim())return;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:[null,null],at:Date.now(),by:WHO()};o.par[i]=np.id}
+    if(ak){const nm=prompt(`Name of ${P[id].n}'s child:`);if(!nm||!nm.trim())return;const male=meta[id]?meta[id].male:true;np={id:"U"+Date.now().toString(36),n:nm.trim(),d:"",rt:"family",f:[],par:male?[id,null]:[null,id],at:Date.now(),by:WHO()};o.kids=(P[id].k||[]).concat(np.id)}
+    msg("Saving…");try{if(np)await saveDoc(np);await saveDoc(o);await logChange(o,ap?`added ${ap.dataset.addp==="1"?"mother":"father"} ${np.n}`:ak?`added child ${np.n}`:"edited").catch(()=>{});if(np)applyEdit(np);applyEdit(o);remeta();E.add(id);render();apply();msg("Saved.");if(np){openEdit(id)}else{EDID=null;openPerson(id)}}
     catch(err){msg("Couldn't save. Only Anthony (the tree's owner) can save changes.")}}});
 edb.onclick=()=>{if(EDID){const id=EDID;EDID=null;openPerson(id)}else openEdit(CURID)};
 dlg.addEventListener("close",()=>{EDID=null});
 if(window.claude&&typeof claude.use==="function"){claude.use("db").then(db=>{if(!db)return;DBX=db;edb.hidden=false;
   let t=setTimeout(()=>{},10000);
+  try{db.collection("log").orderBy("at","desc").limit(30).onSnapshot(sn=>{const l=document.getElementById("chgl");l.replaceChildren();for(const d of sn.docs){const x=d.data();const li=document.createElement("li");li.textContent=`${new Date(x.at).toLocaleDateString()} · ${x.by||"Someone"} ${x.what||"edited"} ${x.n||""}`;l.append(li)}document.getElementById("chg").hidden=!sn.docs.length},()=>{})}catch(_){}
   db.collection("edits").onSnapshot(snap=>{clearTimeout(t);let n=0;for(const s of snap.docs){applyEdit(s.data());n++}if(n){remeta();render();apply()}},()=>clearTimeout(t))}).catch(()=>{})}
 
 }
