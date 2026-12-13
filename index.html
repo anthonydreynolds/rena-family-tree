@@ -134,6 +134,7 @@ ol.next{margin:0;padding-left:1.2em;display:grid;gap:6px}
 [hidden]{display:none!important}
 .eb{display:block;margin-top:10px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
 .kids .addk{border-style:dashed}
+.kstrip{position:absolute;height:24px;display:flex;justify-content:center;gap:4px;pointer-events:none}.kchip{pointer-events:auto;font:inherit;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;border:1px solid color-mix(in oklab,var(--line) 80%,transparent);background:var(--card);color:inherit;cursor:pointer;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px var(--shadow)}.kchip.more{opacity:.75}
 </style>
 </head>
 <body>
@@ -488,7 +489,7 @@ Umxl3lt32:{"n":"Nicole Suzanne Walton","d":"1969","rt":"confirmed","f":[],"k":[]
 const L={"P0": ["P1", "P2"], "P1": ["P3", "P4"], "P2": ["P5", "P6"], "P3": ["P7", "P8"], "P4": ["P9", "P10"], "P5": ["P11", "P12"], "P6": ["P13", "P14"], "P7": ["CER", "EJF"], "P8": ["HOC", "ECE"], "P11": ["CJW", "THM"], "P12": ["HUM", "ELM"], "P14": ["CJB", "HIL"], "CER": ["GWR", "LEN"], "EJF": ["SMF", "RAM"], "HOC": ["JAC", "SUZ"], "ECE": ["WEI", "ELR"], "CJW": ["JBW", "ART"], "THM": ["JMG", null], "HUM": ["ARM", "MAC"], "JBW": ["JAR", "SAL"], "ART": ["FFB", "ANW"], "ARM": ["HU2", "JEC"], "JAR": ["JTW", "CHL"], "FFB": ["WAB", "DEH"], "JEC": ["JRC", "CMP"], "WAB": ["AMB", "JOC"], "AMB": ["HAN", "MEH"], "HAN": ["WIB", "GRB"], "JAC": ["JCS", "MMS"], "SUZ": ["JFZ", "MFR"], "JFZ": ["GFZ", "MDS"], "WEI": ["JEI", "EMA"], "JEI": ["JOE", null], "ELR": ["HFR", "AMH"], "AMH": ["CCH", "AHA"], "GWR": ["JER", "MAT"], "MAT": ["JGR", "CSC"], "JGR": ["SIM", "AGK"], "SIM": ["JRS", "CES"], "WIB": ["WBS", "GRC"], "WBS": ["FRB", "MHB"], "GRB": ["WBA", "GBA"], "MEH": ["WJO", "SLO"], "WJO": ["JJO", "SUJ"], "SLO": ["JLO", "MOS"], "CHL": ["EBS", "MEL"], "EBS": ["SSM", "ZMO"], "SSM": ["JSD", "ADY"], "ZMO": ["JMO", "EPE"], "MEL": ["JEL", "AFS"], "AFS": ["CSS", "AFR"], "CSS": ["SS2", "BLO"], "SS2": ["SS1", "MHO"], "SS1": ["RSM", null], "MHO": ["GHO", "CWH"], "GHO": ["STH", null], "AFR": ["NFR", "MHW"], "NFR": ["JFR", "MPR"], "JFR": ["EFR", "BHO"], "MPR": ["TPR", "PBR"], "PBR": ["WBR", null], "FRB": ["JBL2", "JLA"], "JBL2": ["JBL1", "JSN"], "JBL1": ["RBE", "JHE"], "RBE": ["WBE", "MCL"], "WBE": ["RBC", "EWH"], "RBC": ["JMB", "APA"], "JMB": ["SWB", "SAY"], "SWB": ["SJB", "EBE"], "SJB": ["SWR", "JSO"], "SWR": ["SWL", "IBE"], "SWL": ["SRB", "IOD"], "SRB": ["SSB", "MLB"], "SSB": ["GHB", "ALI"], "GHB": ["WLB", "SMO"], "WLB": ["GLB", "ACO"], "GLB": ["RLB", "GUN"], "RLB": ["RGU", "RSP"], "RGU": ["AGU", "MBO"], "AGU": ["SDA", "EFL"], "EFL": ["AGR", "AVE"], "AGR": ["BA2", "ELW"], "AVE": ["HE2", null], "BA2": ["BA1", "JUD"], "JUD": ["CH2", null], "CH2": ["LTP", null], "LTP": ["CHM", null], "HE2": ["HE1", null], "HE1": ["BER", null], "BER": ["PEP", null], "PEP": ["CHM2", null], "ELW": ["ALF", null], "S_AJS": ["S_MJS", "S_PS"], "S_MJS": ["S_JGS", "S_JES"], "S_JGS": ["S_JBS", "S_BLS"], "S_JES": ["S_JSE", "S_EBM"], "S_JBS": ["S_GZ", "S_BG"], "S_JSE": ["S_OFE", "S_MSK"], "S_OFE": ["S_CAE", "S_CL"], "S_CAE": ["S_AJE", "S_AIS"], "S_PS": ["S_DAS", "S_MLT"], "S_DAS": ["S_PST", "S_VTO"], "S_MLT": ["S_ETA", "S_LBA"], "S_GZ": ["S_GZF", null], "RN": ["P0", "S_AJS"], "Umxl3lt32": ["P5", "P6"]};
 const e=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const chip=r=>`<span class="chip c-${r}">${R[r]}</span>`;
-const UW=284,UH=104,SEP=UW+26,ROW=150,PAD=56,HALF=71;
+const UW=284,UH=104,SEP=UW+26,ROW=182,PAD=56,HALF=71,KH=28;
 const RT="RN";const ROLE=["Rena",["Father","Mother"],["Grandfather","Grandmother"],["Great-grandfather","Great-grandmother"]];
 const role=(d,m)=>d===0?"Our daughter":"Rena's "+(d<4?ROLE[d][m?0:1].toLowerCase():`${d-2}x great-${m?"grandfather":"grandmother"}`);
 const meta={};
@@ -518,24 +519,27 @@ const svgDn='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" 
 function per(id){const p=P[id],m=meta[id];return `<button class="per ${m.d?m.side:"me"}${p.lg?" lg":""}" data-id="${id}"><span class="dot ${p.rt||"uncertain"}" title="${R[p.rt||"uncertain"]}"></span><span class="nm">${e(p.n)}</span>${p.d?`<span class="dt">${e(p.d)}</span>`:""}</button>`}
 function arrow(id,left){if(!id||!has(id))return "";const o=E.has(id);const m=meta[id];
   return `<button class="arr ${m.d?m.side:"me"} ${o?"open":""}" data-tog="${id}" style="left:${left}px" aria-label="${o?"Hide":"Show"} ${e(P[id].n)}'s parents" title="${o?"Hide":"Show"} parents">${o?svgDn:svgUp}</button>`}
+let KS={};
 function render(){
   const T=lay(RT);
   const maxD=Math.max(...T.nodes.map(n=>n[2]));
   const minX=Math.min(...T.nodes.map(n=>n[1]))-UW/2,maxX=Math.max(...T.nodes.map(n=>n[1]))+UW/2;
   W=maxX-minX+2*PAD;H=(maxD)*ROW+UH+2*PAD;
   const X0=-minX+PAD,Y=d=>(maxD-d)*ROW+PAD;
-  POS={};UPOS={};let html="";
+  POS={};UPOS={};KS={};let html="";
   // Anthony
   const ax=X0;POS[RT]={x:ax,y:Y(0)};
   html+=`<div class="unit me" style="left:${ax-95}px;top:${Y(0)}px">${per(RT)}</div>`;
   for(const [X,x,d] of T.nodes){const [f,m]=L[X];const solo=!(f&&m);const cx=x+X0,y=Y(d);UPOS[X]={x:cx,y};
     const w=solo?UW/2:UW,l=cx-w/2;
     if(f)POS[f]={x:solo?cx:cx-HALF,y};if(m)POS[m]={x:solo?cx:cx+HALF,y};
+    {const ks=[...new Set([...(f?kidsOf(f):[]),...(m?kidsOf(m):[])])].filter(k=>k!==X&&P[k]);if(ks.length){KS[X]=1;const sh=ks.slice(0,ks.length>3?2:3);
+      html+=`<div class="kstrip" style="left:${cx-UW/2}px;top:${y+UH+4}px;width:${UW}px">${sh.map(k=>{const pr=L[k]||[];const half=!(pr.includes(f)&&pr.includes(m))&&f&&m;return `<button class="kchip" data-id="${k}" title="${e(P[k].n)}${half?" (half-sibling line)":""}">${e(P[k].n.split(" ")[0])}${half?" ½":""}</button>`}).join("")}${ks.length>sh.length?`<button class="kchip more" data-id="${f||m}">+${ks.length-sh.length} more</button>`:""}</div>`}}
     html+=`<div class="unit ${solo?"solo":""}" style="left:${l}px;top:${y}px">${f?per(f):""}${m?per(m):""}${f?arrow(f,solo?w/2:HALF):""}${m?arrow(m,solo?w/2:w-HALF):""}</div>`}
   tree.innerHTML=html;
   for(const el of [tree,stage]){el.style.width=W+"px";el.style.height=H+"px"}
   let d="";
-  for(const X in UPOS){const a=POS[X],u=UPOS[X];if(!a)continue;const cx=a.x,cy=a.y,px=u.x,py=u.y+UH,my=(cy+py)/2;
+  for(const X in UPOS){const a=POS[X],u=UPOS[X];if(!a)continue;const cx=a.x,cy=a.y,px=u.x,py=u.y+UH+(KS[X]?KH+2:0),my=(cy+py)/2;
     const r=Math.min(12,Math.abs(px-cx)/2);const s=px<cx?-1:1;
     d+=Math.abs(px-cx)<1?`M${cx},${cy}V${py}`:`M${cx},${cy}V${my+r}Q${cx},${my} ${cx+s*r},${my}H${px-s*r}Q${px},${my} ${px},${my-r}V${py}`}
   svg.innerHTML=`<path d="${d}"/>`;svg.setAttribute("width",W);svg.setAttribute("height",H);
@@ -644,7 +648,7 @@ async function addChild(id){if(!CAN)return;if(!(await askWho()))return;const nm=
   try{await commit([np,o],`added child ${np.n}`);applyEdit(np);applyEdit(o);remeta();render();apply();openPerson(np.id);openEdit(np.id,"Child added. Check the parents here; change the father or mother if needed, then Save.")}catch(err){(document.getElementById("db").insertAdjacentHTML("beforeend",`<p class="nt">Couldn't save. Only people with edit access can change the tree.</p>`))}}
 
 const SHEET_URL="https://script.google.com/macros/s/AKfycbxVL0fgqc6QHrabL6SZ_aQrykNF-W4ShBC_1OH6tyNEyiFBdhx_upF6bYdE6HpPRIzKVg/exec";let CAN=false;
-const BUILD="1797122687";
+const BUILD="1797122974";
 function alertBox(m){const d=document.createElement("dialog");d.innerHTML=`<form method="dialog" class="ef" style="padding:18px;max-width:380px"><p style="margin:0 0 10px">${e(m)}</p><div class="row"><button class="pri" value="r" onclick="location.reload()">Reload now</button><button value="c">Close</button></div></form>`;document.body.appendChild(d);d.showModal()}
 async function stale(){if(!/github\.io$/.test(location.hostname))return false;try{const h=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.text());const m=h.match(/const BUILD="(\d+)"/);return !!(m&&m[1]!==BUILD)}catch(_){return false}}
 async function commit(docs,what){if(DBX){for(const d of docs)await DBX.doc("edits/"+d.id).set(d);await logChange(docs[docs.length-1],what).catch(()=>{});return}
